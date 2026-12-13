@@ -34,6 +34,7 @@ import ledger
 
 PROCESSED, IN_DMQ, IN_QUEUE = "PROCESSED", "IN_DMQ", "IN_QUEUE"
 MISSING, PUBLISH_NACK, UNVERIFIED = "MISSING", "PUBLISH_NACK", "UNVERIFIED"
+DISCARDED = "DISCARDED"   # operator đã bỏ có chủ đích (dead_letters.status = 'discarded')
 
 MAX_DETAIL_LINES = 15
 
@@ -78,10 +79,15 @@ def _missing_hint(e: ledger.Entry) -> str:
 
 
 def classify(entries: dict[str, ledger.Entry], processed: dict[str, int],
-             snap: BrokerSnapshot) -> Report:
-    """Lõi của reconcile: hàm thuần, không đụng DB hay broker nên test được trực tiếp."""
+             snap: BrokerSnapshot, dead_letters: dict[str, str] | None = None) -> Report:
+    """Lõi của reconcile: hàm thuần, không đụng DB hay broker nên test được trực tiếp.
+
+    dead_letters: application_message_id -> status của dòng MỚI NHẤT trong bảng dead_letters.
+    DMQ worker ACK message khỏi DMQ sau khi lưu, nên 'open' trong bảng chính là 'đang chờ người xử lý'.
+    """
     r = Report()
     dmq, queue = snap.dmq, snap.queue
+    dead = dead_letters or {}
 
     for key, e in entries.items():
         r.dup_sent += max(e.attempts - 1, 0)
@@ -92,6 +98,11 @@ def classify(entries: dict[str, ledger.Entry], processed: dict[str, int],
             r.status[key] = PROCESSED
             if dmq is not None and dmq.get(key):
                 r.dmq_stale.append(key)
+        elif dead.get(key) == "open":
+            r.status[key] = IN_DMQ   # đã nằm an toàn trong dead_letters, không cần đọc broker
+        elif dead.get(key) == "discarded":
+            r.status[key] = DISCARDED
+            r.notes[key] = "operator đã discard: chủ đích không xử lý (xem dead_letters.note)"
         elif dmq is None or queue is None:
             r.status[key] = UNVERIFIED
             r.notes[key] = "chưa xử lý trong DB và không đọc được broker nên không biết nó ở đâu"
@@ -194,6 +205,7 @@ def print_report(entries, bad_lines, rep: Report, snap: BrokerSnapshot, processe
     print("\nKết quả theo sự kiện:")
     for state, label in [(PROCESSED, "đã xử lý"), (IN_DMQ, "đang trong DMQ (cần người xử lý)"),
                          (IN_QUEUE, "còn trong queue (chưa kết luận)"),
+                         (DISCARDED, "operator đã bỏ có chủ đích"),
                          (PUBLISH_NACK, "broker từ chối khi gửi"),
                          (MISSING, "MẤT DỮ LIỆU IM LẶNG"), (UNVERIFIED, "chưa kiểm chứng được")]:
         print(f"  {state:<13}{counts.get(state, 0):>5}  {label}")
@@ -250,10 +262,14 @@ def print_report(entries, bad_lines, rep: Report, snap: BrokerSnapshot, processe
 # ---------- Chạy ----------
 
 def read_db():
+    import dlq_store
     db.init_schema()
+    dlq_store.init_schema()
     with db.connect() as conn:
-        return (db.processed_events(conn), db.inventory_mismatches(db.inventory_rows(conn)),
-                db.orphan_orders(conn))
+        processed = db.processed_events(conn)
+        inv_bad = db.inventory_mismatches(db.inventory_rows(conn))
+        orphans = db.orphan_orders(conn)
+    return processed, inv_bad, orphans, dlq_store.latest_status_by_app_id()
 
 
 def main(argv=None, broker=None) -> int:
@@ -278,8 +294,8 @@ def main(argv=None, broker=None) -> int:
         deadline = time.time() + args.wait
         while True:
             snap = broker.read() if broker else BrokerSnapshot(None, None, error="bỏ qua do --no-broker")
-            processed, inv_bad, orphans = read_db()
-            rep = classify(entries, processed, snap)
+            processed, inv_bad, orphans, dead = read_db()
+            rep = classify(entries, processed, snap, dead)
             if rep.counts().get(IN_QUEUE, 0) == 0 or time.time() >= deadline:
                 break
             time.sleep(2)

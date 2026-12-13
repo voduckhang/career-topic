@@ -27,7 +27,7 @@ PASSWORD = os.getenv("SOLACE_PASSWORD", "admin")
 # mỗi message publish lên shop/orders/... được broker sao chép vào CẢ HAI queue.
 # (queue, dmq, danh sách topic subscription)
 SERVICES = [
-    ("orders-queue", "orders-dmq", ["shop/orders/>"]),
+    ("orders-queue", "orders-dmq", ["shop/orders/>", "dlq/replay/orders/>"]),  # topic thu hai: chi dlq_tool.py replay dung
     ("notifications-queue", "notifications-dmq", ["shop/orders/>"]),
 ]
 MAX_REDELIVERY = 3

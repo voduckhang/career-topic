@@ -41,6 +41,19 @@ def decode_payload(msg) -> str:
     return payload
 
 
+ORIGINAL_TOPIC_PROP = "x-original-topic"
+
+
+def message_topic(msg) -> str:
+    """Topic gốc của sự kiện. Message do dlq_tool replay được publish thẳng vào queue nên
+    destination của nó là TÊN QUEUE; topic gốc nằm trong property x-original-topic."""
+    try:
+        original = msg.get_property(ORIGINAL_TOPIC_PROP)
+    except Exception:
+        original = None
+    return original or msg.get_destination_name()
+
+
 def process_message(receiver, msg, handle) -> None:
     """Gọi handle() rồi settle message theo kết quả:
         thành công          -> ACCEPTED (broker xóa message)
@@ -48,7 +61,7 @@ def process_message(receiver, msg, handle) -> None:
         PermanentError      -> REJECTED (vào DMQ ngay)
         exception khác      -> FAILED   (coi là tạm thời; max redelivery sẽ chặn vòng lặp vô hạn)
     """
-    topic = msg.get_destination_name()
+    topic = message_topic(msg)
     if msg.is_redelivered():
         print(f"[GIAO LẠI] {topic}")
 
