@@ -5,6 +5,7 @@
     python dlq_tool.py replay 12            # đẩy lại một message về orders-queue
     python dlq_tool.py replay --all-open
     python dlq_tool.py discard 12 --reason "đơn test, bỏ"
+    python dlq_tool.py rediagnose           # chẩn đoán lại các dòng open sau khi deploy schema mới
 
 Replay KHÔNG publish lại lên shop/orders/..., nếu không notifications-queue cũng nhận thêm một bản
 và khách bị gửi email hai lần. API Python của Solace không cho publish thẳng vào queue (publish() chỉ
@@ -133,6 +134,16 @@ def cmd_discard(args) -> int:
     return 1
 
 
+def cmd_rediagnose(args) -> int:
+    changes = store.rediagnose_open()
+    if not changes:
+        print("Không có dòng 'open' nào đổi chẩn đoán.")
+        return 0
+    for dl_id, old, new in changes:
+        print(f"#{dl_id}: {old or '-'}  ->  {new or '-'}")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Quản lý dead letter")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -155,6 +166,9 @@ def main(argv=None) -> int:
     p.add_argument("id", type=int)
     p.add_argument("--reason", required=True)
     p.set_defaults(fn=cmd_discard)
+
+    p = sub.add_parser("rediagnose")
+    p.set_defaults(fn=cmd_rediagnose)
 
     args = ap.parse_args(argv)
     store.init_schema()

@@ -1,6 +1,7 @@
 """Tầng PostgreSQL cho idempotency.
 
-Ý tưởng cốt lõi: bảng processed_events có khóa chính (order_id, event). Worker "xí chỗ" (claim)
+Ý tưởng cốt lõi: bảng event_ledger có khóa chính (consumer, event_id). event_id do producer cấp
+(xem contracts.py), mỗi consumer có ledger riêng. Worker "xí chỗ" (claim)
 sự kiện bằng INSERT ... ON CONFLICT DO NOTHING TRONG CÙNG TRANSACTION với nghiệp vụ:
   - claim thành công (rowcount = 1) -> làm nghiệp vụ -> COMMIT: cả hai cùng có hiệu lực
   - claim thất bại (rowcount = 0)   -> sự kiện đã xử lý rồi -> bỏ qua, vẫn ACCEPTED
@@ -36,14 +37,32 @@ CREATE TABLE IF NOT EXISTS orders (
     status     text NOT NULL,                        -- 'created' | 'cancelled'
     updated_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE TABLE IF NOT EXISTS processed_events (
-    order_id     text NOT NULL,
-    event        text NOT NULL,
-    worker       text,
-    processed_at timestamptz NOT NULL DEFAULT now(),
-    dup_count    int  NOT NULL DEFAULT 0,            -- số lần bản trùng bị chặn
-    PRIMARY KEY (order_id, event)                    -- chính là "chìa khóa" idempotency
+CREATE TABLE IF NOT EXISTS event_ledger (
+    consumer       text NOT NULL,                    -- tên logic của consumer (KHÔNG phải pid)
+    event_id       text NOT NULL,                    -- định danh sự kiện logic do producer cấp
+    event_type     text NOT NULL,
+    order_id       text,
+    schema_version int  NOT NULL,
+    worker         text,
+    processed_at   timestamptz NOT NULL DEFAULT now(),
+    dup_count      int  NOT NULL DEFAULT 0,          -- số lần bản trùng bị chặn
+    PRIMARY KEY (consumer, event_id)                 -- "chìa khóa" idempotency
 );
+CREATE INDEX IF NOT EXISTS event_ledger_order_idx ON event_ledger (order_id, event_type);
+"""
+
+ORDER_CONSUMER = "order-processor"  # tên consumer của order_processor trong event_ledger
+
+# Bảng cũ processed_events (khóa (order_id, event)) đã bị thay bằng event_ledger. Nếu còn, nạp lại sang
+# ledger với event_id "legacy:<order_id>:<event>" (đúng id mà contracts.py gán cho payload phẳng cũ) để bản
+# giao lại của sự kiện cũ vẫn bị chặn. Sau khi chuyển xong có thể DROP TABLE processed_events.
+_LEGACY_EXISTS = "SELECT to_regclass('processed_events') IS NOT NULL"
+_LEGACY_BACKFILL = """
+INSERT INTO event_ledger (consumer, event_id, event_type, order_id, schema_version,
+                          worker, processed_at, dup_count)
+SELECT %s, 'legacy:' || order_id || ':' || event, event, order_id, 1, worker, processed_at, dup_count
+FROM processed_events
+ON CONFLICT DO NOTHING
 """
 
 _conn = None
@@ -75,21 +94,30 @@ def reset_conn() -> None:
     _conn = None
 
 
+def _has_legacy_table(conn) -> bool:
+    return conn.execute(_LEGACY_EXISTS).fetchone()[0]
+
+
 def init_schema() -> None:
-    """Tạo bảng (nếu chưa có) và nạp tồn kho ban đầu. Chạy lại nhiều lần vẫn an toàn."""
+    """Tạo bảng (nếu chưa có), nạp tồn kho ban đầu và nạp lại dấu xử lý từ bảng cũ (nếu còn).
+    Chạy lại nhiều lần vẫn an toàn."""
     with connect() as conn:
         conn.execute(SCHEMA)
         for p in PRODUCTS:
             conn.execute(
                 "INSERT INTO inventory (product, initial_stock, stock) VALUES (%s, %s, %s) "
                 "ON CONFLICT (product) DO NOTHING", (p, INITIAL_STOCK, INITIAL_STOCK))
+        if _has_legacy_table(conn):
+            conn.execute(_LEGACY_BACKFILL, (ORDER_CONSUMER,))
 
 
 def reset_data() -> None:
     """Xóa sạch dữ liệu demo và nạp lại tồn kho ban đầu."""
     init_schema()
     with connect() as conn:
-        conn.execute("TRUNCATE processed_events, orders")
+        conn.execute("TRUNCATE event_ledger, orders")
+        if _has_legacy_table(conn):  # xóa luôn, kẻo lần init_schema sau nạp lại dấu cũ và chặn nhầm đơn mới
+            conn.execute("TRUNCATE processed_events")
         conn.execute("UPDATE inventory SET stock = initial_stock")
 
 
@@ -114,29 +142,36 @@ def transaction():
         raise PermanentError(f"DB từ chối dữ liệu ({type(e).__name__}: {e})") from e
 
 
-def claim_event(cur, order_id: str, event: str, worker: str) -> bool:
+def claim_event(cur, consumer: str, ev, worker: str) -> bool:
     """Xí chỗ sự kiện. True = lần đầu (cứ làm nghiệp vụ), False = bản trùng (bỏ qua).
+    `ev` là contracts.ParsedEvent (cần event_id, event_type, schema_version, data).
 
     ON CONFLICT DO NOTHING là một thao tác nguyên tử: nếu hai worker claim cùng lúc, worker
     thứ hai CHỜ transaction của worker thứ nhất kết thúc. Thứ nhất COMMIT -> thứ hai nhận
     rowcount 0 (trùng). Thứ nhất ROLLBACK -> thứ hai claim được và làm thay.
     """
     cur.execute(
-        "INSERT INTO processed_events (order_id, event, worker) VALUES (%s, %s, %s) "
-        "ON CONFLICT (order_id, event) DO NOTHING", (order_id, event, worker))
+        "INSERT INTO event_ledger (consumer, event_id, event_type, order_id, schema_version, worker) "
+        "VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT (consumer, event_id) DO NOTHING",
+        (consumer, ev.event_id, ev.event_type, getattr(ev.data, "order_id", None),
+         ev.schema_version, worker))
     if cur.rowcount == 1:
         return True
-    cur.execute("UPDATE processed_events SET dup_count = dup_count + 1 "
-                "WHERE order_id = %s AND event = %s", (order_id, event))
+    cur.execute("UPDATE event_ledger SET dup_count = dup_count + 1 "
+                "WHERE consumer = %s AND event_id = %s", (consumer, ev.event_id))
     return False
 
 
 # ---------- Các hàm chỉ ĐỌC, dùng cho db_report.py và reconcile.py ----------
 
 def processed_events(conn) -> dict[str, int]:
-    """{ "order_id:event": dup_count } cho mọi sự kiện đã xử lý."""
-    rows = conn.execute("SELECT order_id, event, dup_count FROM processed_events").fetchall()
-    return {f"{oid}:{ev}": dup for oid, ev, dup in rows}
+    """{ khóa đối chiếu: dup_count } cho mọi sự kiện order_processor đã xử lý.
+    Khóa đối chiếu chính là application_message_id mà publisher gắn vào message (xem reconcile.py):
+      - sự kiện có envelope: event_id
+      - sự kiện phẳng cũ   : "order_id:event" (bỏ tiền tố "legacy:" của event_id), như trước đây."""
+    rows = conn.execute("SELECT event_id, dup_count FROM event_ledger WHERE consumer = %s",
+                        (ORDER_CONSUMER,)).fetchall()
+    return {eid.removeprefix("legacy:"): dup for eid, dup in rows}
 
 
 def inventory_rows(conn) -> list[tuple]:
@@ -161,10 +196,12 @@ def orphan_orders(conn) -> list[str]:
     lách qua cơ chế claim (hoặc transaction bị cắt nửa chừng)."""
     rows = conn.execute("""
         SELECT o.order_id FROM orders o
-        WHERE NOT EXISTS (SELECT 1 FROM processed_events p
-                          WHERE p.order_id = o.order_id AND p.event = 'created')
+        WHERE NOT EXISTS (SELECT 1 FROM event_ledger p
+                          WHERE p.consumer = %(c)s AND p.order_id = o.order_id
+                            AND p.event_type = 'created')
            OR (o.status = 'cancelled' AND NOT EXISTS (
-                  SELECT 1 FROM processed_events p
-                  WHERE p.order_id = o.order_id AND p.event = 'cancelled'))
-        ORDER BY o.order_id""").fetchall()
+                  SELECT 1 FROM event_ledger p
+                  WHERE p.consumer = %(c)s AND p.order_id = o.order_id
+                    AND p.event_type = 'cancelled'))
+        ORDER BY o.order_id""", {"c": ORDER_CONSUMER}).fetchall()
     return [r[0] for r in rows]

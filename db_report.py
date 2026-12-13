@@ -29,8 +29,9 @@ def main() -> int:
         orders = conn.execute(
             "SELECT status, count(*) FROM orders GROUP BY status ORDER BY status").fetchall()
         events = conn.execute(
-            "SELECT event, count(*), coalesce(sum(dup_count), 0) FROM processed_events "
-            "GROUP BY event ORDER BY event").fetchall()
+            "SELECT event_type, count(*), coalesce(sum(dup_count), 0) FROM event_ledger "
+            "WHERE consumer = %s GROUP BY event_type ORDER BY event_type",
+            (db.ORDER_CONSUMER,)).fetchall()
         stock_rows = db.inventory_rows(conn)
 
     print("Đơn hàng      :", ", ".join(f"{s}={n}" for s, n in orders) or "(trống)")

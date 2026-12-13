@@ -79,20 +79,22 @@ def unwrap_sdt_text(raw: bytes) -> bytes:
 
 
 def diagnose(topic: str, payload: bytes) -> str | None:
-    """Chạy lại phần kiểm tra dữ liệu của order_processor. Trả về lý do nếu dữ liệu hỏng,
-    None nếu dữ liệu hợp lệ (khi đó nhiều khả năng là hết lượt giao lại do lỗi tạm thời)."""
+    """Chạy lại phần kiểm tra hợp đồng của order_processor (envelope + schema theo schema_version).
+    Trả về lý do nếu dữ liệu hỏng, None nếu hợp lệ (khi đó nhiều khả năng là hết lượt giao lại do lỗi tạm thời).
+    Lưu ý: diagnosis được ghi lúc nhận; dòng bị chặn vì 'schema_version chưa hỗ trợ' sẽ không tự
+    đổi sau khi deploy consumer mới -> chạy `dlq_tool.py rediagnose` (hoặc dùng --force) trước khi replay."""
     from errors import PermanentError
-    from order_processor import REQUIRED_FIELDS, parse_order
+    from order_processor import CONTRACT
 
     event = topic.split("/")[-1]
-    if event not in REQUIRED_FIELDS:
+    if event not in CONTRACT.event_types:
         return f"Sự kiện chưa hỗ trợ: {topic}"
     try:
         text = payload.decode("utf-8")
     except UnicodeDecodeError as e:
         return f"Payload không phải UTF-8: {e}"
     try:
-        parse_order(event, text)
+        CONTRACT.parse(topic, text)
     except PermanentError as e:
         return str(e)
     return None
@@ -157,6 +159,20 @@ def discard_one(dl_id: int, reason: str) -> bool:
         cur.execute("UPDATE dead_letters SET status = 'discarded', status_changed_at = now(), "
                     "note = %s WHERE id = %s AND status = 'open'", (reason, dl_id))
         return cur.rowcount == 1
+
+
+def rediagnose_open() -> list[tuple[int, str | None, str | None]]:
+    """Chẩn đoán lại mọi dòng 'open' bằng hợp đồng HIỆN TẠI của order_processor (diagnosis được ghi lúc
+    nhận nên cũ đi sau khi deploy schema mới). Trả về [(id, diagnosis cũ, diagnosis mới)] cho dòng đổi."""
+    changes = [(r["id"], r["diagnosis"], diagnose(r["topic"], r["payload"]))
+               for r in list_rows(OPEN)]
+    changes = [c for c in changes if c[1] != c[2]]
+    if changes:
+        with db.transaction() as cur:
+            for dl_id, _, new in changes:
+                cur.execute("UPDATE dead_letters SET diagnosis = %s WHERE id = %s AND status = 'open'",
+                            (new, dl_id))
+    return changes
 
 
 # ---------- reconcile ----------

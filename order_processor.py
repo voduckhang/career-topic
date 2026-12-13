@@ -6,50 +6,56 @@ Xử lý lỗi: handle() KHÔNG tự ack/nack, chỉ phân loại kết quả b�
   - TransientError     -> FAILED   (broker giao lại; vượt max redelivery thì vào DMQ)
   - PermanentError     -> REJECTED (vào DMQ ngay, không retry vô ích)
 
+Hợp đồng sự kiện (contracts.py): envelope {event_id, event_type, schema_version, occurred_at, data, meta}.
+Schema của "data" khai báo bằng pydantic bên dưới, đăng ký theo (event_type, schema_version).
+Thêm sự kiện mới = thêm một lớp + một dòng trong CONTRACT + một hàm apply_*.
+
 Idempotency (PostgreSQL): Solace là at-least-once nên cùng một sự kiện có thể đến nhiều lần,
-kể cả ở NHIỀU worker khác nhau. Mỗi sự kiện được "xí chỗ" trong bảng processed_events với khóa
-(order_id, event), CÙNG transaction với việc ghi đơn và trừ/hoàn kho (xem db.py).
+kể cả ở NHIỀU worker khác nhau. Mỗi sự kiện được "xí chỗ" trong bảng event_ledger với khóa
+(consumer, event_id), CÙNG transaction với việc ghi đơn và trừ/hoàn kho (xem db.py).
 """
-import json
 import os
 import random
 import time
 
 import db
 from common import run_consumer
+from contracts import EventContract, EventData, Money, OrderId
+from pydantic import Field, StrictInt
 from errors import PermanentError, TransientError
 
 WORKER = f"worker-{os.getpid()}"
-
-# Các trường bắt buộc theo từng loại sự kiện
-REQUIRED_FIELDS = {
-    "created": ("order_id", "product", "quantity", "total"),
-    "cancelled": ("order_id",),
-}
+CONSUMER = db.ORDER_CONSUMER  # tên logic trong ledger, KHÔNG gắn với pid
 
 
-def parse_order(event: str, payload: str) -> dict:
-    """Parse + validate. Dữ liệu hỏng là lỗi vĩnh viễn: retry cũng vô ích."""
-    try:
-        order = json.loads(payload)
-    except json.JSONDecodeError as e:
-        raise PermanentError(f"JSON không hợp lệ: {e}") from e
-    if not isinstance(order, dict):
-        raise PermanentError("Payload phải là một JSON object")
-    missing = [f for f in REQUIRED_FIELDS[event] if f not in order]
-    if missing:
-        raise PermanentError(f"Thiếu trường {missing} cho sự kiện '{event}'")
-    return order
+# ---------- schema "data" (phần order_processor cần) ----------
+
+class CreatedV1(EventData):
+    order_id: OrderId
+    product: str = Field(min_length=1)
+    quantity: StrictInt = Field(gt=0)
+    total: Money
+    customer: str | None = None
 
 
-def simulate_failure(order: dict, stage: str = "before") -> None:
-    """Hook để thực hành. Publish payload có thêm "_simulate":
+class CancelledV1(EventData):
+    order_id: OrderId
+
+
+CONTRACT = EventContract(CONSUMER, {
+    ("created", 1): CreatedV1,
+    ("cancelled", 1): CancelledV1,
+})
+
+
+def simulate_failure(meta: dict, stage: str = "before") -> None:
+    """Hook để thực hành. Publish với meta {"_simulate": ...}:
       "transient" -> luôn lỗi tạm thời (quan sát retry rồi rơi vào DMQ)
       "flaky"     -> 50% lỗi tạm thời (quan sát retry rồi thành công)
       "permanent" -> lỗi vĩnh viễn (vào DMQ ngay)
       "txn-flaky" -> 50% lỗi GIỮA transaction, sau khi đã ghi DB (quan sát ROLLBACK)
     Xóa hàm này khi lên production."""
-    mode = order.get("_simulate")
+    mode = meta.get("_simulate")
     if stage == "in_txn":
         if mode == "txn-flaky" and random.random() < 0.5:
             raise TransientError("Giả lập: lỗi GIỮA transaction, sau khi đã ghi DB -> ROLLBACK")
@@ -62,58 +68,52 @@ def simulate_failure(order: dict, stage: str = "before") -> None:
         raise PermanentError("Giả lập: dữ liệu đơn hàng không hợp lệ")
 
 
-def apply_created(cur, order: dict) -> str:
-    qty, total = order["quantity"], order["total"]
-    if not isinstance(qty, int) or isinstance(qty, bool) or qty <= 0:
-        raise PermanentError(f"quantity không hợp lệ: {qty!r}")
-    if not isinstance(total, (int, float)) or isinstance(total, bool):
-        raise PermanentError(f"total không hợp lệ: {total!r}")
+def apply_created(cur, d: CreatedV1) -> str:
+    # quantity/total đã được schema kiểm tra (int > 0, số hữu hạn, không phải bool)
     # Sản phẩm lạ -> vi phạm khóa ngoại -> db.transaction() đổi thành PermanentError
+    # Cùng order_id nhưng event_id khác (producer phát lại 'created') -> vi phạm PK orders -> cũng là lỗi
+    # nghiệp vụ, vào DMQ thay vì bị nuốt âm thầm.
     cur.execute(
         "INSERT INTO orders (order_id, customer, product, quantity, total, status) "
         "VALUES (%s, %s, %s, %s, %s, 'created')",
-        (order["order_id"], order.get("customer"), order["product"], qty, total))
+        (d.order_id, d.customer, d.product, d.quantity, d.total))
     # Tồn kho về âm -> vi phạm CHECK (stock >= 0) -> PermanentError
-    cur.execute("UPDATE inventory SET stock = stock - %s WHERE product = %s", (qty, order["product"]))
-    return f"XỬ LÝ đơn {order['order_id']}: {qty} x {order['product']} = {total:,}đ (đã trừ kho)"
+    cur.execute("UPDATE inventory SET stock = stock - %s WHERE product = %s", (d.quantity, d.product))
+    return f"XỬ LÝ đơn {d.order_id}: {d.quantity} x {d.product} = {d.total:,}đ (đã trừ kho)"
 
 
-def apply_cancelled(cur, order: dict) -> str:
+def apply_cancelled(cur, d: CancelledV1) -> str:
     # Chỉ hủy đơn đang ở trạng thái 'created'; RETURNING cho biết cần hoàn bao nhiêu
     cur.execute(
         "UPDATE orders SET status = 'cancelled', updated_at = now() "
         "WHERE order_id = %s AND status = 'created' RETURNING product, quantity",
-        (order["order_id"],))
+        (d.order_id,))
     row = cur.fetchone()
     if row is None:
-        return f"HỦY đơn {order['order_id']}: không có đơn đang hoạt động -> không hoàn kho"
+        return f"HỦY đơn {d.order_id}: không có đơn đang hoạt động -> không hoàn kho"
     product, qty = row
     cur.execute("UPDATE inventory SET stock = stock + %s WHERE product = %s", (qty, product))
-    return f"HỦY đơn {order['order_id']} -> hoàn {qty} x {product} vào kho"
+    return f"HỦY đơn {d.order_id} -> hoàn {qty} x {product} vào kho"
+
+
+APPLY = {"created": apply_created, "cancelled": apply_cancelled}
 
 
 def handle(topic: str, payload: str) -> None:
-    event = topic.split("/")[-1]
-    if event not in REQUIRED_FIELDS:
-        raise PermanentError(f"Sự kiện chưa hỗ trợ: {topic}")
-
-    order = parse_order(event, payload)
-    order_id = order["order_id"]
+    ev = CONTRACT.parse(topic, payload)  # PermanentError nếu sai hợp đồng
 
     time.sleep(1.5)  # giả lập thời gian xử lý, làm NGOÀI transaction để không giữ khóa DB lâu
-    simulate_failure(order, "before")
+    simulate_failure(ev.meta, "before")
 
     with db.transaction() as cur:
-        if not db.claim_event(cur, order_id, event, WORKER):
-            print(f"[{WORKER}] BỎ QUA đơn {order_id} ({event}): bản trùng, đã xử lý rồi")
+        if not db.claim_event(cur, CONSUMER, ev, WORKER):
+            print(f"[{WORKER}] BỎ QUA sự kiện {ev.event_id} (đơn {ev.data.order_id}, "
+                  f"{ev.event_type}): bản trùng, đã xử lý rồi")
             return  # vẫn ACCEPTED để broker xóa message trùng
 
-        if event == "created":
-            result = apply_created(cur, order)
-        else:
-            result = apply_cancelled(cur, order)
+        result = APPLY[ev.event_type](cur, ev.data)
 
-        simulate_failure(order, "in_txn")  # lỗi ở đây -> ROLLBACK cả claim lẫn nghiệp vụ
+        simulate_failure(ev.meta, "in_txn")  # lỗi ở đây -> ROLLBACK cả claim lẫn nghiệp vụ
 
     print(f"[{WORKER}] {result}")  # chỉ in SAU khi COMMIT thành công
 

@@ -9,71 +9,71 @@ còn worker khác queue thì mỗi bên nhận đủ một bản.
 
 Quy ước lỗi giống order_processor.py (xem errors.py):
   return bình thường -> ACCEPTED | TransientError -> FAILED | PermanentError -> REJECTED
+
+Hợp đồng: dùng chung envelope (contracts.py) nhưng schema "data" do service này TỰ khai báo
+(cần tên khách, không cần quantity/total) và bỏ qua trường thừa.
 """
-import json
 import os
 import time
 
 from common import run_consumer
+from contracts import EventContract, EventData, OrderId
 from errors import PermanentError, TransientError
+from pydantic import Field
 
 WORKER = f"notify-{os.getpid()}"
-
-# Service này cần dữ liệu khác với order_processor (cần tên khách để gửi thông báo).
-# Mỗi service tự định nghĩa và tự kiểm tra "hợp đồng" dữ liệu của mình.
-REQUIRED_FIELDS = {
-    "created": ("order_id", "customer", "product"),
-    "cancelled": ("order_id", "customer"),
-}
-
-# Chống gửi trùng (gửi thông báo 2 lần còn tệ hơn xử lý đơn 2 lần).
-# Giống order_processor: chỉ sống trong 1 process, production cần lưu dùng chung (DB).
-SENT = set()
+CONSUMER = "notification"
 
 
-def parse_order(event: str, payload: str) -> dict:
-    try:
-        order = json.loads(payload)
-    except json.JSONDecodeError as e:
-        raise PermanentError(f"JSON không hợp lệ: {e}") from e
-    if not isinstance(order, dict):
-        raise PermanentError("Payload phải là một JSON object")
-    missing = [f for f in REQUIRED_FIELDS[event] if f not in order]
-    if missing:
-        raise PermanentError(f"Thiếu trường {missing} cho sự kiện '{event}'")
-    return order
+class CreatedV1(EventData):
+    order_id: OrderId
+    customer: str = Field(min_length=1)
+    product: str = Field(min_length=1)
 
 
-def simulate_failure(order: dict) -> None:
-    """Hook thực hành: publish với --scenario notify-down thì payload có
+class CancelledV1(EventData):
+    order_id: OrderId
+    customer: str = Field(min_length=1)
+
+
+CONTRACT = EventContract(CONSUMER, {
+    ("created", 1): CreatedV1,
+    ("cancelled", 1): CancelledV1,
+})
+
+# Chống gửi trùng (gửi thông báo 2 lần còn tệ hơn xử lý đơn 2 lần). Khóa là event_id.
+# Giống bản cũ: chỉ sống trong 1 process, production cần lưu dùng chung (DB, bảng event_ledger
+# với consumer='notification'). Lưu ý: gửi email là side effect ngoài transaction nên luôn là
+# at-least-once; chọn "đánh dấu trước khi gửi" (có thể mất thông báo) hay "sau khi gửi" (có thể gửi 2 lần).
+SENT: set[str] = set()
+
+
+def simulate_failure(meta: dict) -> None:
+    """Hook thực hành: publish với --scenario notify-down thì meta có
     "_simulate_notify": "transient". Chỉ service này đọc trường đó,
     nên order_processor vẫn xử lý bình thường. Xóa hàm này khi lên production."""
-    if order.get("_simulate_notify") == "transient":
+    if meta.get("_simulate_notify") == "transient":
         raise TransientError("Giả lập: cổng gửi email/SMS tạm thời không phản hồi")
 
 
 def handle(topic: str, payload: str) -> None:
-    event = topic.split("/")[-1]
-    if event not in REQUIRED_FIELDS:
-        raise PermanentError(f"Sự kiện chưa hỗ trợ: {topic}")
+    ev = CONTRACT.parse(topic, payload)  # PermanentError nếu sai hợp đồng
+    d = ev.data
 
-    order = parse_order(event, payload)
-
-    key = (order["order_id"], event)
-    if key in SENT:
-        print(f"[{WORKER}] BỎ QUA đơn {order['order_id']} ({event}): đã gửi thông báo rồi")
+    if ev.event_id in SENT:
+        print(f"[{WORKER}] BỎ QUA đơn {d.order_id} ({ev.event_type}): đã gửi thông báo rồi")
         return
 
     time.sleep(0.5)  # giả lập gọi cổng gửi email (nhanh hơn order_processor 1.5s)
-    simulate_failure(order)
+    simulate_failure(ev.meta)
 
-    if event == "created":
-        print(f"[{WORKER}] EMAIL cho {order['customer']}: đơn {order['order_id']} "
-              f"({order['product']}) đã được ghi nhận")
-    elif event == "cancelled":
-        print(f"[{WORKER}] EMAIL cho {order['customer']}: đơn {order['order_id']} đã bị hủy")
+    if ev.event_type == "created":
+        print(f"[{WORKER}] EMAIL cho {d.customer}: đơn {d.order_id} "
+              f"({d.product}) đã được ghi nhận")
+    elif ev.event_type == "cancelled":
+        print(f"[{WORKER}] EMAIL cho {d.customer}: đơn {d.order_id} đã bị hủy")
 
-    SENT.add(key)
+    SENT.add(ev.event_id)
 
 
 if __name__ == "__main__":

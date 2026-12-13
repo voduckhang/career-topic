@@ -10,12 +10,16 @@ Thực hành xử lý lỗi / retry / DMQ:
     python Order_publisher.py --scenario bad-json              # payload không phải JSON -> DMQ ngay
     python Order_publisher.py --scenario missing-field         # thiếu trường bắt buộc -> DMQ ngay
     python Order_publisher.py --scenario unknown-event         # sự kiện chưa hỗ trợ -> DMQ ngay
+    python Order_publisher.py --scenario bad-version           # schema_version chưa hỗ trợ -> DMQ ngay
+    python Order_publisher.py --scenario legacy                # payload phẳng kiểu cũ (không envelope) -> vẫn xử lý được
 
 Thực hành idempotency (cần PostgreSQL, xem db.py):
     python Order_publisher.py --scenario duplicate --count 5   # mỗi đơn gửi 2 lần -> kho chỉ trừ 1 lần
     python Order_publisher.py --scenario txn-flaky --count 4   # lỗi giữa transaction -> ROLLBACK, giao lại
 
-Mọi lần gửi đều được ghi vào sổ cái published_ledger.jsonl (xem ledger.py).
+Payload là envelope {event_id, event_type, schema_version, occurred_at, data, meta} (xem contracts.py).
+Các cờ giả lập lỗi (_simulate, _simulate_notify) nằm trong "meta", không lẫn vào dữ liệu nghiệp vụ.
+Mọi lần gửi đều được ghi vào sổ cái published_ledger.jsonl (xem ledger.py), khóa theo event_id.
 Sau khi worker xử lý xong, chạy `python reconcile.py` để đối chiếu sổ này với PostgreSQL và broker.
 
 Thực hành fan-out (cần chạy cả order_processor.py và notification_service.py):
@@ -45,25 +49,27 @@ from solace.messaging.publisher.persistent_message_publisher import MessagePubli
 
 import ledger
 from common import build_service
+from contracts import build_envelope
 
 PRODUCTS = [("Áo thun", 150_000), ("Giày thể thao", 850_000), ("Balo", 400_000), ("Tai nghe", 1_200_000)]
 
 SCENARIOS = ["normal", "transient", "flaky", "permanent", "bad-json", "missing-field",
-             "unknown-event", "notify-down", "duplicate", "txn-flaky"]
+             "unknown-event", "bad-version", "legacy", "notify-down", "duplicate", "txn-flaky"]
 
 
 class ReceiptListener(MessagePublishReceiptListener):
     """Nhận xác nhận từ broker rằng message đã được lưu bền vững."""
 
     def on_publish_receipt(self, publish_receipt):
-        ctx = publish_receipt.user_context  # {"order_id", "event", "attempt"} do main() đặt
+        ctx = publish_receipt.user_context  # {"order_id", "event", "attempt", "event_id"} do main() đặt
         ok = not publish_receipt.exception
         if ok:
             print(f"   [ACK ] broker đã lưu đơn {ctx['order_id']}")
         else:
             print(f"   [NACK] {ctx['order_id']}: {publish_receipt.exception}")
         ledger.record_receipt(ctx["order_id"], ctx["event"], ctx["attempt"], ok,
-                              None if ok else str(publish_receipt.exception))
+                              None if ok else str(publish_receipt.exception),
+                              event_id=ctx.get("event_id"))
 
 
 def make_order() -> dict:
@@ -78,35 +84,41 @@ def make_order() -> dict:
     }
 
 
-def build_event(scenario: str) -> tuple[str, str, str]:
-    """Trả về (event, payload, order_id) theo kịch bản."""
+def build_event(scenario: str) -> tuple[str, str, str, str]:
+    """Trả về (event, payload, order_id, event_id) theo kịch bản.
+    event_id sinh MỘT lần cho mỗi sự kiện logic; mọi lần gửi lại (retry/duplicate) phải dùng lại đúng id này,
+    nếu không consumer coi là sự kiện mới và chống trùng mất tác dụng."""
     order = make_order()
-    event = "created"
+    event, meta, version = "created", {}, 1
+    event_id = str(uuid.uuid4())
 
     if scenario == "normal":
         # Phần lớn là đơn mới; thỉnh thoảng có đơn bị hủy
         event = "cancelled" if random.random() < 0.2 else "created"
-        payload = json.dumps(order, ensure_ascii=False)
     elif scenario == "duplicate":
-        payload = json.dumps(order, ensure_ascii=False)  # main() sẽ gửi đơn này 2 lần
+        pass  # main() sẽ gửi sự kiện này 2 lần với CÙNG event_id
     elif scenario in ("transient", "flaky", "permanent", "txn-flaky"):
-        order["_simulate"] = scenario  # order_processor.simulate_failure() đọc trường này
-        payload = json.dumps(order, ensure_ascii=False)
+        meta["_simulate"] = scenario  # order_processor.simulate_failure() đọc cờ này
     elif scenario == "notify-down":
-        order["_simulate_notify"] = "transient"  # chỉ notification_service đọc trường này
-        payload = json.dumps(order, ensure_ascii=False)
+        meta["_simulate_notify"] = "transient"  # chỉ notification_service đọc cờ này
     elif scenario == "bad-json":
-        payload = f"{{đây không phải JSON (đơn {order['order_id']})"
+        # Không có envelope để parse, nhưng event_id vẫn nằm trong application_message_id nên sổ cái theo dõi được
+        return event, f"{{đây không phải JSON (đơn {order['order_id']})", order["order_id"], event_id
     elif scenario == "missing-field":
         del order["product"]
-        payload = json.dumps(order, ensure_ascii=False)
     elif scenario == "unknown-event":
         event = "refunded"
-        payload = json.dumps(order, ensure_ascii=False)
+    elif scenario == "bad-version":
+        version = 99  # consumer chưa hỗ trợ -> PermanentError -> DMQ
+    elif scenario == "legacy":
+        # Payload phẳng kiểu cũ; danh tính vẫn là "order_id:event" (khớp event_id consumer tự gán cho nó)
+        event_id = ledger.message_key(order["order_id"], event)
+        return event, json.dumps(order, ensure_ascii=False), order["order_id"], event_id
     else:
         raise ValueError(f"Kịch bản không hợp lệ: {scenario}")
 
-    return event, payload, order["order_id"]
+    payload = build_envelope(event, order, event_id=event_id, schema_version=version, meta=meta)
+    return event, payload, order["order_id"], event_id
 
 
 def build_message(service, payload: str, ttl_ms: int | None, dmq_eligible: bool,
@@ -116,7 +128,7 @@ def build_message(service, payload: str, ttl_ms: int | None, dmq_eligible: bool,
         props[PERSISTENT_TIME_TO_LIVE] = ttl_ms  # đơn vị: mili giây
     builder = service.message_builder()
     if message_id:
-        # Danh tính nghiệp vụ "order_id:event". Khi duyệt queue/DMQ, reconcile.py đọc lại chuỗi
+        # Danh tính nghiệp vụ = event_id. Khi duyệt queue/DMQ, reconcile.py đọc lại chuỗi
         # này để biết message ứng với sự kiện nào, kể cả khi payload hỏng không parse được.
         builder = builder.with_application_message_id(message_id)
     return builder.build(payload, additional_message_properties=props)
@@ -133,20 +145,22 @@ def main(count: int, scenario: str = "normal", ttl_ms: int | None = None,
           f"{f'{ttl_ms} ms' if ttl_ms else 'không'} | DMQ eligible: {dmq_eligible}")
     try:
         for _ in range(count):
-            event, payload, order_id = build_event(scenario)
+            event, payload, order_id, event_id = build_event(scenario)
             topic = Topic.of(f"shop/orders/{event}")
 
-            # "duplicate": gửi CÙNG một đơn 2 lần (như publisher retry); mỗi lần là một message
-            # khác nhau của broker nhưng cùng order_id + event (cùng "danh tính nghiệp vụ")
+            # "duplicate": gửi CÙNG một sự kiện 2 lần (như publisher retry); mỗi lần là một message
+            # khác nhau của broker nhưng cùng event_id (cùng "danh tính nghiệp vụ")
             for attempt in range(2 if scenario == "duplicate" else 1):
                 message = build_message(service, payload, ttl_ms, dmq_eligible,
-                                        message_id=ledger.message_key(order_id, event))
+                                        message_id=event_id)
                 note = " (bản trùng)" if attempt else ""
                 print(f"-> Gửi {topic.get_name()}: {order_id}{note}")
                 # Ghi sổ TRƯỚC khi gửi: nếu chết giữa chừng thì sổ vẫn còn dấu vết
-                ledger.record_sent(order_id, event, attempt, scenario, dmq_eligible, ttl_ms)
+                ledger.record_sent(order_id, event, attempt, scenario, dmq_eligible, ttl_ms,
+                                   event_id=event_id)
                 publisher.publish(message, topic, user_context={
-                    "order_id": order_id, "event": event, "attempt": attempt})
+                    "order_id": order_id, "event": event, "attempt": attempt,
+                    "event_id": event_id})
                 time.sleep(0.2)
         time.sleep(2)  # chờ các xác nhận cuối cùng từ broker
     finally:

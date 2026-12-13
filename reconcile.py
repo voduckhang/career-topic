@@ -5,7 +5,7 @@
     python reconcile.py --no-broker     # chỉ đối chiếu sổ với DB (không đọc broker)
 
 Mỗi sự kiện publisher đã gửi phải kết thúc ở ĐÚNG MỘT trong các trạng thái sau:
-  PROCESSED     đã xử lý, có dấu trong processed_events
+  PROCESSED     đã xử lý, có dấu trong event_ledger
   IN_DMQ        đang nằm trong DMQ, chờ người xử lý (có chủ đích, không phải mất dữ liệu)
   IN_QUEUE      còn trong orders-queue (đang chờ hoặc đang retry), chưa kết luận được
   PUBLISH_NACK  broker từ chối mọi lần gửi: sự kiện chưa hề vào hệ thống
@@ -14,6 +14,9 @@ Mỗi sự kiện publisher đã gửi phải kết thúc ở ĐÚNG MỘT trong
 
 Ngoài ra còn các kiểm tra nội bộ DB: đơn mồ côi, bất biến tồn kho; và các điểm lạ như sự kiện có
 trong DB mà sổ không có ("thừa"), message đã xử lý nhưng vẫn còn trong DMQ.
+
+Khóa đối chiếu = application_message_id publisher gắn vào message = event_id của envelope (sự kiện phẳng
+cũ: "order_id:event"). Publisher phải gửi lại CÙNG event_id ở mọi lần retry thì mới đếm là bản trùng.
 
 Duyệt queue/DMQ bằng Queue Browser (đọc KHÔNG xóa message). SEMP không đọc được nội dung message,
 nên reconcile dựa vào application_message_id mà publisher đã gắn (xem ledger.py).
@@ -175,10 +178,18 @@ class SolaceBroker:
 
 # ---------- Báo cáo ----------
 
-def _details(title: str, keys: list[str], notes: dict[str, str]) -> None:
+def _label(key: str, entries: dict | None) -> str:
+    """Khóa là event_id (uuid) nên kèm đơn + loại sự kiện cho người đọc; khóa kiểu cũ đã tự mô tả."""
+    e = entries.get(key) if entries else None
+    if e is None or key == ledger.message_key(e.order_id, e.event):
+        return key
+    return f"{key} (đơn {e.order_id}, {e.event})"
+
+
+def _details(title: str, keys: list[str], notes: dict[str, str], entries: dict | None = None) -> None:
     print(f"\n{title}")
     for k in keys[:MAX_DETAIL_LINES]:
-        print(f"  - {k}" + (f": {notes[k]}" if k in notes else ""))
+        print(f"  - {_label(k, entries)}" + (f": {notes[k]}" if k in notes else ""))
     if len(keys) > MAX_DETAIL_LINES:
         print(f"  ... và {len(keys) - MAX_DETAIL_LINES} sự kiện nữa")
 
@@ -211,13 +222,13 @@ def print_report(entries, bad_lines, rep: Report, snap: BrokerSnapshot, processe
         print(f"  {state:<13}{counts.get(state, 0):>5}  {label}")
 
     if rep.keys_with(MISSING):
-        _details("!! MẤT DỮ LIỆU IM LẶNG:", rep.keys_with(MISSING), rep.notes)
+        _details("!! MẤT DỮ LIỆU IM LẶNG:", rep.keys_with(MISSING), rep.notes, entries)
     if rep.keys_with(PUBLISH_NACK):
-        _details("!! Broker từ chối khi gửi:", rep.keys_with(PUBLISH_NACK), rep.notes)
+        _details("!! Broker từ chối khi gửi:", rep.keys_with(PUBLISH_NACK), rep.notes, entries)
     if rep.keys_with(IN_DMQ):
-        _details("Đang chờ xử lý trong DMQ:", rep.keys_with(IN_DMQ), {})
+        _details("Đang chờ xử lý trong DMQ:", rep.keys_with(IN_DMQ), {}, entries)
     if rep.keys_with(UNVERIFIED):
-        _details("Chưa kiểm chứng được:", rep.keys_with(UNVERIFIED), rep.notes)
+        _details("Chưa kiểm chứng được:", rep.keys_with(UNVERIFIED), rep.notes, entries)
 
     warnings = []
     if rep.unexpected:
