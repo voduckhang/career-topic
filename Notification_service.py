@@ -17,7 +17,7 @@ import os
 import time
 
 from common import run_consumer
-from contracts import EventContract, EventData, OrderId
+from contracts import EventContract, EventData, Money, OrderId
 from errors import PermanentError, TransientError
 from pydantic import Field
 
@@ -36,9 +36,28 @@ class CancelledV1(EventData):
     customer: str = Field(min_length=1)
 
 
+class PaidV1(EventData):
+    order_id: OrderId
+    customer: str = Field(min_length=1)  # sự kiện mang sẵn customer: không phải truy vấn DB
+    amount: Money
+
+
+class ShippedV1(EventData):
+    order_id: OrderId
+    customer: str = Field(min_length=1)
+
+
+class RefundedV1(EventData):
+    order_id: OrderId
+    customer: str = Field(min_length=1)
+
+
 CONTRACT = EventContract(CONSUMER, {
     ("created", 1): CreatedV1,
     ("cancelled", 1): CancelledV1,
+    ("paid", 1): PaidV1,
+    ("shipped", 1): ShippedV1,
+    ("refunded", 1): RefundedV1,
 })
 
 # Chống gửi trùng (gửi thông báo 2 lần còn tệ hơn xử lý đơn 2 lần). Khóa là event_id.
@@ -72,6 +91,12 @@ def handle(topic: str, payload: str) -> None:
               f"({d.product}) đã được ghi nhận")
     elif ev.event_type == "cancelled":
         print(f"[{WORKER}] EMAIL cho {d.customer}: đơn {d.order_id} đã bị hủy")
+    elif ev.event_type == "paid":
+        print(f"[{WORKER}] EMAIL cho {d.customer}: đã nhận thanh toán {d.amount:,}đ cho đơn {d.order_id}")
+    elif ev.event_type == "shipped":
+        print(f"[{WORKER}] EMAIL cho {d.customer}: đơn {d.order_id} đã được gửi đi")
+    elif ev.event_type == "refunded":
+        print(f"[{WORKER}] EMAIL cho {d.customer}: đơn {d.order_id} đã được hoàn tiền")
 
     SENT.add(ev.event_id)
 

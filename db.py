@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS orders (
     product    text NOT NULL REFERENCES inventory(product),
     quantity   int  NOT NULL CHECK (quantity > 0),
     total      bigint,
-    status     text NOT NULL,                        -- 'created' | 'cancelled'
+    status     text NOT NULL,                        -- 'created'|'paid'|'shipped'|'refunded'|'cancelled'
     updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE IF NOT EXISTS event_ledger (
@@ -49,6 +49,29 @@ CREATE TABLE IF NOT EXISTS event_ledger (
     PRIMARY KEY (consumer, event_id)                 -- "chìa khóa" idempotency
 );
 CREATE INDEX IF NOT EXISTS event_ledger_order_idx ON event_ledger (order_id, event_type);
+
+-- Vòng đời đơn hàng. CREATE TABLE IF NOT EXISTS không sửa bảng cũ, nên cột/ràng buộc mới được thêm
+-- tại đây; chỉ ALTER khi còn thiếu để mỗi lần khởi động worker không phải xin khóa bảng vô ích.
+-- shipped_at còn dùng để phân biệt đơn 'refunded' từ 'paid' (chưa giao) với từ 'shipped'.
+DO $$
+DECLARE c text;
+BEGIN
+    FOREACH c IN ARRAY ARRAY['paid_at', 'shipped_at', 'refunded_at'] LOOP
+        IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                       WHERE table_schema = current_schema()
+                         AND table_name = 'orders' AND column_name = c) THEN
+            EXECUTE 'ALTER TABLE orders ADD COLUMN ' || quote_ident(c) || ' timestamptz';
+        END IF;
+    END LOOP;
+END $$;
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'orders_status_check') THEN
+        ALTER TABLE orders ADD CONSTRAINT orders_status_check
+            CHECK (status IN ('created', 'paid', 'shipped', 'refunded', 'cancelled'));
+    END IF;
+EXCEPTION WHEN duplicate_object THEN NULL;  -- hai worker khởi động cùng lúc
+END $$;
 """
 
 ORDER_CONSUMER = "order-processor"  # tên consumer của order_processor trong event_ledger
@@ -175,33 +198,40 @@ def processed_events(conn) -> dict[str, int]:
 
 
 def inventory_rows(conn) -> list[tuple]:
-    """(product, tồn ban đầu, tồn hiện tại, tổng số lượng các đơn đang 'created')."""
+    """(product, tồn ban đầu, tồn hiện tại, tổng số lượng các đơn đang GIỮ hàng).
+    Đơn giữ hàng: created/paid/shipped, và refunded TỪ shipped (hàng đã đi, kho không tự hoàn).
+    Đơn refunded từ paid (chưa có shipped_at) và đơn cancelled đã hoàn kho nên không tính."""
     rows = conn.execute("""
         SELECT i.product, i.initial_stock, i.stock,
-               coalesce(sum(o.quantity) FILTER (WHERE o.status = 'created'), 0)
+               coalesce(sum(o.quantity) FILTER (
+                   WHERE o.status IN ('created', 'paid', 'shipped')
+                      OR (o.status = 'refunded' AND o.shipped_at IS NOT NULL)), 0)
         FROM inventory i LEFT JOIN orders o ON o.product = i.product
         GROUP BY i.product, i.initial_stock, i.stock ORDER BY i.product""").fetchall()
     return [(p, initial, actual, int(active)) for p, initial, actual, active in rows]
 
 
 def inventory_mismatches(rows: list[tuple]) -> list[tuple]:
-    """Bất biến: tồn hiện tại = tồn ban đầu - tổng số lượng đơn đang hoạt động.
+    """Bất biến: tồn hiện tại = tồn ban đầu - tổng số lượng đơn đang giữ hàng.
     Trả về [(product, kỳ vọng, thực tế)] cho các sản phẩm bị lệch."""
     return [(p, initial - active, actual) for p, initial, actual, active in rows
             if actual != initial - active]
 
 
 def orphan_orders(conn) -> list[str]:
-    """Đơn có trong bảng orders nhưng không có dấu xử lý tương ứng: dấu hiệu ghi dữ liệu
-    lách qua cơ chế claim (hoặc transaction bị cắt nửa chừng)."""
-    rows = conn.execute("""
+    """Đơn có trong bảng orders nhưng thiếu dấu xử lý tương ứng: dấu hiệu ghi dữ liệu
+    lách qua cơ chế claim (hoặc transaction bị cắt nửa chừng). Mỗi bước vòng đời đã đi qua
+    (paid_at / shipped_at / refunded / cancelled) phải có sự kiện tương ứng trong ledger."""
+    def missing(event_type: str) -> str:  # event_type là hằng số nội bộ, không nhận từ đầu vào
+        return (f"NOT EXISTS (SELECT 1 FROM event_ledger p WHERE p.consumer = %(c)s "
+                f"AND p.order_id = o.order_id AND p.event_type = '{event_type}')")
+
+    rows = conn.execute(f"""
         SELECT o.order_id FROM orders o
-        WHERE NOT EXISTS (SELECT 1 FROM event_ledger p
-                          WHERE p.consumer = %(c)s AND p.order_id = o.order_id
-                            AND p.event_type = 'created')
-           OR (o.status = 'cancelled' AND NOT EXISTS (
-                  SELECT 1 FROM event_ledger p
-                  WHERE p.consumer = %(c)s AND p.order_id = o.order_id
-                    AND p.event_type = 'cancelled'))
+        WHERE {missing('created')}
+           OR (o.status = 'cancelled'       AND {missing('cancelled')})
+           OR (o.paid_at     IS NOT NULL    AND {missing('paid')})
+           OR (o.shipped_at  IS NOT NULL    AND {missing('shipped')})
+           OR (o.status = 'refunded'        AND {missing('refunded')})
         ORDER BY o.order_id""", {"c": ORDER_CONSUMER}).fetchall()
     return [r[0] for r in rows]

@@ -13,6 +13,16 @@ Thực hành xử lý lỗi / retry / DMQ:
     python Order_publisher.py --scenario bad-version           # schema_version chưa hỗ trợ -> DMQ ngay
     python Order_publisher.py --scenario legacy                # payload phẳng kiểu cũ (không envelope) -> vẫn xử lý được
 
+Thực hành vòng đời đơn hàng (cần order_processor.py + PostgreSQL):
+    python Order_publisher.py --scenario lifecycle --count 3        # created -> paid -> shipped
+    python Order_publisher.py --scenario refund-paid --count 2      # created -> paid -> refunded (hoàn kho)
+    python Order_publisher.py --scenario refund-shipped --count 2   # ... -> shipped -> refunded (KHÔNG tự hoàn kho)
+    python Order_publisher.py --scenario out-of-order --count 3     # gửi NGƯỢC: shipped, paid, created -> retry rồi hội tụ
+    python Order_publisher.py --scenario bad-amount                 # paid lệch tổng đơn -> DMQ ngay
+    python Order_publisher.py --scenario cancel-paid                # hủy đơn đã thanh toán -> DMQ ngay
+    python Order_publisher.py --scenario late-shipped               # shipped đến sau refunded từ paid -> DMQ (cần đối soát kho)
+  --count tính theo số ĐƠN; mỗi đơn gửi cả chuỗi sự kiện của nó (xem LIFECYCLES).
+
 Thực hành idempotency (cần PostgreSQL, xem db.py):
     python Order_publisher.py --scenario duplicate --count 5   # mỗi đơn gửi 2 lần -> kho chỉ trừ 1 lần
     python Order_publisher.py --scenario txn-flaky --count 4   # lỗi giữa transaction -> ROLLBACK, giao lại
@@ -53,8 +63,20 @@ from contracts import build_envelope
 
 PRODUCTS = [("Áo thun", 150_000), ("Giày thể thao", 850_000), ("Balo", 400_000), ("Tai nghe", 1_200_000)]
 
+# Chuỗi sự kiện của MỘT đơn, theo đúng THỨ TỰ GỬI (không nhất thiết trùng thứ tự nghiệp vụ).
+LIFECYCLES = {
+    "lifecycle":      ["created", "paid", "shipped"],
+    "refund-paid":    ["created", "paid", "refunded"],              # hàng chưa giao -> hoàn kho
+    "refund-shipped": ["created", "paid", "shipped", "refunded"],   # hàng đã giao -> không tự hoàn kho
+    "out-of-order":   ["shipped", "paid", "created"],               # đến ngược thứ tự
+    "bad-amount":     ["created", "paid"],                          # paid.amount lệch orders.total
+    "cancel-paid":    ["created", "paid", "cancelled"],             # đã thanh toán thì không hủy được
+    "late-shipped":   ["created", "paid", "refunded", "shipped"],   # shipped đến sau khi đã hoàn từ paid
+}
+
 SCENARIOS = ["normal", "transient", "flaky", "permanent", "bad-json", "missing-field",
-             "unknown-event", "bad-version", "legacy", "notify-down", "duplicate", "txn-flaky"]
+             "unknown-event", "bad-version", "legacy", "notify-down", "duplicate", "txn-flaky",
+             *LIFECYCLES]
 
 
 class ReceiptListener(MessagePublishReceiptListener):
@@ -84,17 +106,39 @@ def make_order() -> dict:
     }
 
 
-def build_event(scenario: str) -> tuple[str, str, str, str]:
-    """Trả về (event, payload, order_id, event_id) theo kịch bản.
-    event_id sinh MỘT lần cho mỗi sự kiện logic; mọi lần gửi lại (retry/duplicate) phải dùng lại đúng id này,
+def event_data(event: str, order: dict, scenario: str) -> dict:
+    """'data' của từng loại sự kiện. paid/shipped/refunded mang sẵn customer để notification
+    không phải truy vấn DB."""
+    if event in ("created", "cancelled"):
+        return dict(order)  # như trước: cancelled vẫn mang đủ thông tin đơn
+    data = {"order_id": order["order_id"], "customer": order["customer"]}
+    if event == "paid":
+        # bad-amount: tiền thanh toán lệch tổng đơn -> order_processor từ chối (PermanentError)
+        data["amount"] = order["total"] + (1_000 if scenario == "bad-amount" else 0)
+    return data
+
+
+def build_events(scenario: str) -> list[tuple[str, str, str, str]]:
+    """Trả về [(event, payload, order_id, event_id), ...] của MỘT đơn theo kịch bản, theo thứ tự gửi.
+    Mỗi sự kiện có event_id riêng, sinh MỘT lần; mọi lần gửi lại (retry/duplicate) phải dùng lại đúng id đó,
     nếu không consumer coi là sự kiện mới và chống trùng mất tác dụng."""
     order = make_order()
-    event, meta, version = "created", {}, 1
-    event_id = str(uuid.uuid4())
+    order_id = order["order_id"]
 
+    def one(event: str, data: dict, meta: dict | None = None, version: int = 1):
+        event_id = str(uuid.uuid4())
+        payload = build_envelope(event, data, event_id=event_id, schema_version=version, meta=meta or {})
+        return event, payload, order_id, event_id
+
+    if scenario in LIFECYCLES:
+        return [one(ev, event_data(ev, order, scenario)) for ev in LIFECYCLES[scenario]]
+
+    meta = {}
     if scenario == "normal":
-        # Phần lớn là đơn mới; thỉnh thoảng có đơn bị hủy
-        event = "cancelled" if random.random() < 0.2 else "created"
+        # Mỗi đơn mới; thỉnh thoảng bị hủy ngay sau đó. cancelled luôn đi SAU created của CHÍNH đơn đó:
+        # hủy một đơn chưa tồn tại không còn bị bỏ qua âm thầm mà bị giao lại rồi rơi vào DMQ.
+        events = ["created"] + (["cancelled"] if random.random() < 0.2 else [])
+        return [one(ev, event_data(ev, order, scenario)) for ev in events]
     elif scenario == "duplicate":
         pass  # main() sẽ gửi sự kiện này 2 lần với CÙNG event_id
     elif scenario in ("transient", "flaky", "permanent", "txn-flaky"):
@@ -103,22 +147,22 @@ def build_event(scenario: str) -> tuple[str, str, str, str]:
         meta["_simulate_notify"] = "transient"  # chỉ notification_service đọc cờ này
     elif scenario == "bad-json":
         # Không có envelope để parse, nhưng event_id vẫn nằm trong application_message_id nên sổ cái theo dõi được
-        return event, f"{{đây không phải JSON (đơn {order['order_id']})", order["order_id"], event_id
+        return [("created", f"{{đây không phải JSON (đơn {order_id})", order_id, str(uuid.uuid4()))]
     elif scenario == "missing-field":
         del order["product"]
     elif scenario == "unknown-event":
-        event = "refunded"
+        # 'refunded' giờ là sự kiện được hỗ trợ, nên dùng một loại thật sự chưa có
+        return [one("archived", order)]
     elif scenario == "bad-version":
-        version = 99  # consumer chưa hỗ trợ -> PermanentError -> DMQ
+        return [one("created", order, version=99)]  # consumer chưa hỗ trợ -> PermanentError -> DMQ
     elif scenario == "legacy":
         # Payload phẳng kiểu cũ; danh tính vẫn là "order_id:event" (khớp event_id consumer tự gán cho nó)
-        event_id = ledger.message_key(order["order_id"], event)
-        return event, json.dumps(order, ensure_ascii=False), order["order_id"], event_id
+        return [("created", json.dumps(order, ensure_ascii=False), order_id,
+                 ledger.message_key(order_id, "created"))]
     else:
         raise ValueError(f"Kịch bản không hợp lệ: {scenario}")
 
-    payload = build_envelope(event, order, event_id=event_id, schema_version=version, meta=meta)
-    return event, payload, order["order_id"], event_id
+    return [one("created", order, meta)]
 
 
 def build_message(service, payload: str, ttl_ms: int | None, dmq_eligible: bool,
@@ -141,27 +185,27 @@ def main(count: int, scenario: str = "normal", ttl_ms: int | None = None,
     publisher.start()
     publisher.set_message_publish_receipt_listener(ReceiptListener())
 
-    print(f"Kịch bản: {scenario} | số message: {count} | TTL: "
+    print(f"Kịch bản: {scenario} | số đơn: {count} | TTL: "
           f"{f'{ttl_ms} ms' if ttl_ms else 'không'} | DMQ eligible: {dmq_eligible}")
     try:
         for _ in range(count):
-            event, payload, order_id, event_id = build_event(scenario)
-            topic = Topic.of(f"shop/orders/{event}")
+            for event, payload, order_id, event_id in build_events(scenario):
+                topic = Topic.of(f"shop/orders/{event}")
 
-            # "duplicate": gửi CÙNG một sự kiện 2 lần (như publisher retry); mỗi lần là một message
-            # khác nhau của broker nhưng cùng event_id (cùng "danh tính nghiệp vụ")
-            for attempt in range(2 if scenario == "duplicate" else 1):
-                message = build_message(service, payload, ttl_ms, dmq_eligible,
-                                        message_id=event_id)
-                note = " (bản trùng)" if attempt else ""
-                print(f"-> Gửi {topic.get_name()}: {order_id}{note}")
-                # Ghi sổ TRƯỚC khi gửi: nếu chết giữa chừng thì sổ vẫn còn dấu vết
-                ledger.record_sent(order_id, event, attempt, scenario, dmq_eligible, ttl_ms,
-                                   event_id=event_id)
-                publisher.publish(message, topic, user_context={
-                    "order_id": order_id, "event": event, "attempt": attempt,
-                    "event_id": event_id})
-                time.sleep(0.2)
+                # "duplicate": gửi CÙNG một sự kiện 2 lần (như publisher retry); mỗi lần là một message
+                # khác nhau của broker nhưng cùng event_id (cùng "danh tính nghiệp vụ")
+                for attempt in range(2 if scenario == "duplicate" else 1):
+                    message = build_message(service, payload, ttl_ms, dmq_eligible,
+                                            message_id=event_id)
+                    note = " (bản trùng)" if attempt else ""
+                    print(f"-> Gửi {topic.get_name()}: {order_id}{note}")
+                    # Ghi sổ TRƯỚC khi gửi: nếu chết giữa chừng thì sổ vẫn còn dấu vết
+                    ledger.record_sent(order_id, event, attempt, scenario, dmq_eligible, ttl_ms,
+                                       event_id=event_id)
+                    publisher.publish(message, topic, user_context={
+                        "order_id": order_id, "event": event, "attempt": attempt,
+                        "event_id": event_id})
+                    time.sleep(0.2)
         time.sleep(2)  # chờ các xác nhận cuối cùng từ broker
     finally:
         publisher.terminate()
@@ -173,7 +217,7 @@ if __name__ == "__main__":
     parser.add_argument("--scenario", choices=SCENARIOS, default="normal",
                         help="kịch bản thực hành xử lý lỗi (mặc định: normal)")
     parser.add_argument("--count", type=int, default=None,
-                        help="số message (mặc định: 12 cho normal, 3 cho kịch bản lỗi)")
+                        help="số đơn; mỗi đơn gửi cả chuỗi sự kiện của nó (mặc định: 12 cho normal, 3 cho kịch bản khác)")
     parser.add_argument("--ttl", type=int, default=None, metavar="MS",
                         help="time-to-live của message, tính bằng mili giây")
     parser.add_argument("--no-dmq", action="store_true",

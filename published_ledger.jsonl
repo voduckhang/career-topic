@@ -1,72 +1,108 @@
-{"type": "sent", "order_id": "2f94cd57", "event": "created", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": null, "event_id": "358f29bd-0451-46b2-ac22-75bd8901a2b7", "ts": 1797142940.828}
-{"type": "sent", "order_id": "086177b7", "event": "created", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": null, "event_id": "315987a1-132d-4b43-bc21-5fbc00aa0c3a", "ts": 1797142941.029}
-{"type": "sent", "order_id": "41f04d49", "event": "created", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": null, "event_id": "1456f6e3-7364-4d94-918e-8362e345dfcb", "ts": 1797142941.231}
-{"type": "sent", "order_id": "58b32def", "event": "created", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": null, "event_id": "f289b2a7-d482-4788-995e-850d16ea4f53", "ts": 1797142941.437}
-{"type": "receipt", "order_id": "2f94cd57", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "358f29bd-0451-46b2-ac22-75bd8901a2b7", "ts": 1797142941.922}
-{"type": "receipt", "order_id": "086177b7", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "315987a1-132d-4b43-bc21-5fbc00aa0c3a", "ts": 1797142941.923}
-{"type": "receipt", "order_id": "41f04d49", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "1456f6e3-7364-4d94-918e-8362e345dfcb", "ts": 1797142941.923}
-{"type": "receipt", "order_id": "58b32def", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "f289b2a7-d482-4788-995e-850d16ea4f53", "ts": 1797142941.923}
-{"type": "sent", "order_id": "e79553d7", "event": "created", "attempt": 0, "scenario": "duplicate", "dmq_eligible": true, "ttl_ms": null, "event_id": "9f3a4427-4f47-478f-a210-b02f3e8c42b9", "ts": 1797143026.838}
-{"type": "sent", "order_id": "e79553d7", "event": "created", "attempt": 1, "scenario": "duplicate", "dmq_eligible": true, "ttl_ms": null, "event_id": "9f3a4427-4f47-478f-a210-b02f3e8c42b9", "ts": 1797143027.04}
-{"type": "sent", "order_id": "238c650e", "event": "created", "attempt": 0, "scenario": "duplicate", "dmq_eligible": true, "ttl_ms": null, "event_id": "1bd4d132-ae9f-4572-940a-4ca27809d94b", "ts": 1797143027.242}
-{"type": "sent", "order_id": "238c650e", "event": "created", "attempt": 1, "scenario": "duplicate", "dmq_eligible": true, "ttl_ms": null, "event_id": "1bd4d132-ae9f-4572-940a-4ca27809d94b", "ts": 1797143027.443}
-{"type": "sent", "order_id": "b6f46de0", "event": "created", "attempt": 0, "scenario": "duplicate", "dmq_eligible": true, "ttl_ms": null, "event_id": "6f64c657-9fb5-411d-8b36-cb2931a65119", "ts": 1797143027.644}
-{"type": "sent", "order_id": "b6f46de0", "event": "created", "attempt": 1, "scenario": "duplicate", "dmq_eligible": true, "ttl_ms": null, "event_id": "6f64c657-9fb5-411d-8b36-cb2931a65119", "ts": 1797143027.846}
-{"type": "receipt", "order_id": "e79553d7", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "9f3a4427-4f47-478f-a210-b02f3e8c42b9", "ts": 1797143027.932}
-{"type": "receipt", "order_id": "e79553d7", "event": "created", "attempt": 1, "ok": true, "error": null, "event_id": "9f3a4427-4f47-478f-a210-b02f3e8c42b9", "ts": 1797143027.933}
-{"type": "receipt", "order_id": "238c650e", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "1bd4d132-ae9f-4572-940a-4ca27809d94b", "ts": 1797143027.934}
-{"type": "receipt", "order_id": "238c650e", "event": "created", "attempt": 1, "ok": true, "error": null, "event_id": "1bd4d132-ae9f-4572-940a-4ca27809d94b", "ts": 1797143027.934}
-{"type": "receipt", "order_id": "b6f46de0", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "6f64c657-9fb5-411d-8b36-cb2931a65119", "ts": 1797143027.935}
-{"type": "receipt", "order_id": "b6f46de0", "event": "created", "attempt": 1, "ok": true, "error": null, "event_id": "6f64c657-9fb5-411d-8b36-cb2931a65119", "ts": 1797143027.936}
-{"type": "sent", "order_id": "a51e715c", "event": "created", "attempt": 0, "scenario": "duplicate", "dmq_eligible": true, "ttl_ms": null, "event_id": "fa041b10-5b9e-4af9-a486-17f2cee891d5", "ts": 1797143028.047}
-{"type": "sent", "order_id": "a51e715c", "event": "created", "attempt": 1, "scenario": "duplicate", "dmq_eligible": true, "ttl_ms": null, "event_id": "fa041b10-5b9e-4af9-a486-17f2cee891d5", "ts": 1797143028.249}
-{"type": "sent", "order_id": "2541360f", "event": "created", "attempt": 0, "scenario": "duplicate", "dmq_eligible": true, "ttl_ms": null, "event_id": "37838ae2-a999-4062-a3e1-c5909f10f5c5", "ts": 1797143028.45}
-{"type": "sent", "order_id": "2541360f", "event": "created", "attempt": 1, "scenario": "duplicate", "dmq_eligible": true, "ttl_ms": null, "event_id": "37838ae2-a999-4062-a3e1-c5909f10f5c5", "ts": 1797143028.651}
-{"type": "receipt", "order_id": "a51e715c", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "fa041b10-5b9e-4af9-a486-17f2cee891d5", "ts": 1797143029.142}
-{"type": "receipt", "order_id": "a51e715c", "event": "created", "attempt": 1, "ok": true, "error": null, "event_id": "fa041b10-5b9e-4af9-a486-17f2cee891d5", "ts": 1797143029.143}
-{"type": "receipt", "order_id": "2541360f", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "37838ae2-a999-4062-a3e1-c5909f10f5c5", "ts": 1797143029.144}
-{"type": "receipt", "order_id": "2541360f", "event": "created", "attempt": 1, "ok": true, "error": null, "event_id": "37838ae2-a999-4062-a3e1-c5909f10f5c5", "ts": 1797143029.144}
-{"type": "sent", "order_id": "4f416560", "event": "created", "attempt": 0, "scenario": "legacy", "dmq_eligible": true, "ttl_ms": null, "event_id": "4f416560:created", "ts": 1797143050.468}
-{"type": "sent", "order_id": "4c69cc03", "event": "created", "attempt": 0, "scenario": "legacy", "dmq_eligible": true, "ttl_ms": null, "event_id": "4c69cc03:created", "ts": 1797143050.669}
-{"type": "receipt", "order_id": "4f416560", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "4f416560:created", "ts": 1797143051.563}
-{"type": "receipt", "order_id": "4c69cc03", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "4c69cc03:created", "ts": 1797143051.564}
-{"type": "sent", "order_id": "8b2f9149", "event": "created", "attempt": 0, "scenario": "missing-field", "dmq_eligible": true, "ttl_ms": null, "event_id": "4c31f9c2-a59c-4114-9e00-fccd13ad527c", "ts": 1797143079.315}
-{"type": "receipt", "order_id": "8b2f9149", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "4c31f9c2-a59c-4114-9e00-fccd13ad527c", "ts": 1797143080.41}
-{"type": "sent", "order_id": "1565ec5e", "event": "created", "attempt": 0, "scenario": "bad-version", "dmq_eligible": true, "ttl_ms": null, "event_id": "3c92926b-9887-4a58-8f87-ad8603fddb50", "ts": 1797143101.279}
-{"type": "receipt", "order_id": "1565ec5e", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "3c92926b-9887-4a58-8f87-ad8603fddb50", "ts": 1797143102.372}
-{"type": "sent", "order_id": "39b6f69a", "event": "created", "attempt": 0, "scenario": "bad-json", "dmq_eligible": true, "ttl_ms": null, "event_id": "d63ca95c-cd50-4900-a720-4586638b290b", "ts": 1797143109.821}
-{"type": "receipt", "order_id": "39b6f69a", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "d63ca95c-cd50-4900-a720-4586638b290b", "ts": 1797143110.915}
-{"type": "sent", "order_id": "c63cee47", "event": "refunded", "attempt": 0, "scenario": "unknown-event", "dmq_eligible": true, "ttl_ms": null, "event_id": "017501ff-734e-49de-8800-5d50d0cd2cc7", "ts": 1797143119.55}
-{"type": "receipt", "order_id": "c63cee47", "event": "refunded", "attempt": 0, "ok": true, "error": null, "event_id": "017501ff-734e-49de-8800-5d50d0cd2cc7", "ts": 1797143120.642}
-{"type": "sent", "order_id": "bd185501", "event": "created", "attempt": 0, "scenario": "permanent", "dmq_eligible": true, "ttl_ms": null, "event_id": "7012c194-9e66-4359-bbf7-396f889a974f", "ts": 1797143125.877}
-{"type": "receipt", "order_id": "bd185501", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "7012c194-9e66-4359-bbf7-396f889a974f", "ts": 1797143126.971}
-{"type": "sent", "order_id": "4ed2aa7c", "event": "created", "attempt": 0, "scenario": "flaky", "dmq_eligible": true, "ttl_ms": null, "event_id": "6a6fbdf8-4bae-42a4-b6a7-7117d4504971", "ts": 1797143206.607}
-{"type": "sent", "order_id": "9161f5a0", "event": "created", "attempt": 0, "scenario": "flaky", "dmq_eligible": true, "ttl_ms": null, "event_id": "05443624-40cd-48c0-a2ae-b4a1bdb9ca06", "ts": 1797143206.809}
-{"type": "sent", "order_id": "cab8e42a", "event": "created", "attempt": 0, "scenario": "flaky", "dmq_eligible": true, "ttl_ms": null, "event_id": "2c613920-720e-496d-b3d5-e71b82ab5d6a", "ts": 1797143207.011}
-{"type": "sent", "order_id": "2acc9c28", "event": "created", "attempt": 0, "scenario": "flaky", "dmq_eligible": true, "ttl_ms": null, "event_id": "b9bc9b76-8d28-499a-a525-c4045a043c82", "ts": 1797143207.213}
-{"type": "sent", "order_id": "1645da1f", "event": "created", "attempt": 0, "scenario": "flaky", "dmq_eligible": true, "ttl_ms": null, "event_id": "f464c881-fe1f-4087-baa4-3dfcb3530089", "ts": 1797143207.415}
-{"type": "sent", "order_id": "05e84fa6", "event": "created", "attempt": 0, "scenario": "flaky", "dmq_eligible": true, "ttl_ms": null, "event_id": "27be0380-cc17-411e-8404-842d90e38842", "ts": 1797143207.616}
-{"type": "receipt", "order_id": "4ed2aa7c", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "6a6fbdf8-4bae-42a4-b6a7-7117d4504971", "ts": 1797143207.701}
-{"type": "receipt", "order_id": "9161f5a0", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "05443624-40cd-48c0-a2ae-b4a1bdb9ca06", "ts": 1797143207.702}
-{"type": "receipt", "order_id": "cab8e42a", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "2c613920-720e-496d-b3d5-e71b82ab5d6a", "ts": 1797143207.703}
-{"type": "receipt", "order_id": "2acc9c28", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "b9bc9b76-8d28-499a-a525-c4045a043c82", "ts": 1797143207.703}
-{"type": "receipt", "order_id": "1645da1f", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "f464c881-fe1f-4087-baa4-3dfcb3530089", "ts": 1797143207.703}
-{"type": "receipt", "order_id": "05e84fa6", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "27be0380-cc17-411e-8404-842d90e38842", "ts": 1797143207.704}
-{"type": "sent", "order_id": "b4c55351", "event": "created", "attempt": 0, "scenario": "txn-flaky", "dmq_eligible": true, "ttl_ms": null, "event_id": "7c4c15ac-fd27-4d75-8980-bb4d6690d294", "ts": 1797143223.285}
-{"type": "sent", "order_id": "5b22a3fc", "event": "created", "attempt": 0, "scenario": "txn-flaky", "dmq_eligible": true, "ttl_ms": null, "event_id": "681fd9f6-362e-4efa-9b49-8bf274d58636", "ts": 1797143223.487}
-{"type": "sent", "order_id": "f435a81e", "event": "created", "attempt": 0, "scenario": "txn-flaky", "dmq_eligible": true, "ttl_ms": null, "event_id": "fa23092b-f56a-4b29-9548-67acd9b203fe", "ts": 1797143223.689}
-{"type": "sent", "order_id": "f51eedf9", "event": "created", "attempt": 0, "scenario": "txn-flaky", "dmq_eligible": true, "ttl_ms": null, "event_id": "b7c3f75f-5a1e-417c-9874-99a4ae753181", "ts": 1797143223.893}
-{"type": "receipt", "order_id": "b4c55351", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "7c4c15ac-fd27-4d75-8980-bb4d6690d294", "ts": 1797143224.381}
-{"type": "receipt", "order_id": "5b22a3fc", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "681fd9f6-362e-4efa-9b49-8bf274d58636", "ts": 1797143224.383}
-{"type": "receipt", "order_id": "f435a81e", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "fa23092b-f56a-4b29-9548-67acd9b203fe", "ts": 1797143224.384}
-{"type": "receipt", "order_id": "f51eedf9", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "b7c3f75f-5a1e-417c-9874-99a4ae753181", "ts": 1797143224.386}
-{"type": "sent", "order_id": "b38a01f5", "event": "created", "attempt": 0, "scenario": "transient", "dmq_eligible": true, "ttl_ms": null, "event_id": "0f388641-a2ab-4942-9306-e8c8927489ed", "ts": 1797143253.429}
-{"type": "sent", "order_id": "732f8bf8", "event": "created", "attempt": 0, "scenario": "transient", "dmq_eligible": true, "ttl_ms": null, "event_id": "26d6d4bc-3946-4fb1-922a-67ffe4b79af0", "ts": 1797143253.63}
-{"type": "receipt", "order_id": "b38a01f5", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "0f388641-a2ab-4942-9306-e8c8927489ed", "ts": 1797143254.522}
-{"type": "receipt", "order_id": "732f8bf8", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "26d6d4bc-3946-4fb1-922a-67ffe4b79af0", "ts": 1797143254.523}
-{"type": "sent", "order_id": "e9fae1d9", "event": "created", "attempt": 0, "scenario": "notify-down", "dmq_eligible": true, "ttl_ms": null, "event_id": "d8281f23-10a6-447d-a83a-0a3399652f84", "ts": 1797143283.485}
-{"type": "receipt", "order_id": "e9fae1d9", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "d8281f23-10a6-447d-a83a-0a3399652f84", "ts": 1797143284.579}
-{"type": "sent", "order_id": "1aa54ee9", "event": "cancelled", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": 5000, "event_id": "05d3e83a-3c51-4b3e-a04a-758a33f9ec20", "ts": 1797143353.226}
-{"type": "sent", "order_id": "2dc24cb3", "event": "created", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": 5000, "event_id": "7d6b5169-8435-49dd-9bdb-3ba9521d762d", "ts": 1797143353.427}
-{"type": "receipt", "order_id": "1aa54ee9", "event": "cancelled", "attempt": 0, "ok": true, "error": null, "event_id": "05d3e83a-3c51-4b3e-a04a-758a33f9ec20", "ts": 1797143354.319}
-{"type": "receipt", "order_id": "2dc24cb3", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "7d6b5169-8435-49dd-9bdb-3ba9521d762d", "ts": 1797143354.32}
+{"type": "sent", "order_id": "f608e515", "event": "created", "attempt": 0, "scenario": "lifecycle", "dmq_eligible": true, "ttl_ms": null, "event_id": "0f2778a7-8d60-4d1e-9304-5f7a6a0c1133", "ts": 1797252773.055}
+{"type": "sent", "order_id": "f608e515", "event": "paid", "attempt": 0, "scenario": "lifecycle", "dmq_eligible": true, "ttl_ms": null, "event_id": "7e46467b-203d-46b4-80a9-9e8ff585306e", "ts": 1797252773.256}
+{"type": "sent", "order_id": "f608e515", "event": "shipped", "attempt": 0, "scenario": "lifecycle", "dmq_eligible": true, "ttl_ms": null, "event_id": "c061848f-de5f-4251-9485-58e3887cbcd0", "ts": 1797252773.458}
+{"type": "sent", "order_id": "62843304", "event": "created", "attempt": 0, "scenario": "lifecycle", "dmq_eligible": true, "ttl_ms": null, "event_id": "aafebd59-151d-4969-9b9e-faaec7dd24e9", "ts": 1797252773.664}
+{"type": "sent", "order_id": "62843304", "event": "paid", "attempt": 0, "scenario": "lifecycle", "dmq_eligible": true, "ttl_ms": null, "event_id": "7ecfec7a-5bd6-4d0b-84d0-c87b8b4ba409", "ts": 1797252773.865}
+{"type": "receipt", "order_id": "f608e515", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "0f2778a7-8d60-4d1e-9304-5f7a6a0c1133", "ts": 1797252774.06}
+{"type": "receipt", "order_id": "f608e515", "event": "paid", "attempt": 0, "ok": true, "error": null, "event_id": "7e46467b-203d-46b4-80a9-9e8ff585306e", "ts": 1797252774.061}
+{"type": "receipt", "order_id": "f608e515", "event": "shipped", "attempt": 0, "ok": true, "error": null, "event_id": "c061848f-de5f-4251-9485-58e3887cbcd0", "ts": 1797252774.061}
+{"type": "receipt", "order_id": "62843304", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "aafebd59-151d-4969-9b9e-faaec7dd24e9", "ts": 1797252774.062}
+{"type": "receipt", "order_id": "62843304", "event": "paid", "attempt": 0, "ok": true, "error": null, "event_id": "7ecfec7a-5bd6-4d0b-84d0-c87b8b4ba409", "ts": 1797252774.063}
+{"type": "sent", "order_id": "62843304", "event": "shipped", "attempt": 0, "scenario": "lifecycle", "dmq_eligible": true, "ttl_ms": null, "event_id": "061efaf5-7964-4396-bc61-a79787e81e25", "ts": 1797252774.067}
+{"type": "sent", "order_id": "1b52d4be", "event": "created", "attempt": 0, "scenario": "lifecycle", "dmq_eligible": true, "ttl_ms": null, "event_id": "45e3e24c-07b8-4eff-b0d1-ac8eaa6015a7", "ts": 1797252774.269}
+{"type": "sent", "order_id": "1b52d4be", "event": "paid", "attempt": 0, "scenario": "lifecycle", "dmq_eligible": true, "ttl_ms": null, "event_id": "e3628421-0a8b-49de-8483-242ae316ffd9", "ts": 1797252774.472}
+{"type": "sent", "order_id": "1b52d4be", "event": "shipped", "attempt": 0, "scenario": "lifecycle", "dmq_eligible": true, "ttl_ms": null, "event_id": "8f39f5a0-b91d-4bdf-9618-fc83697b1e3e", "ts": 1797252774.675}
+{"type": "receipt", "order_id": "62843304", "event": "shipped", "attempt": 0, "ok": true, "error": null, "event_id": "061efaf5-7964-4396-bc61-a79787e81e25", "ts": 1797252775.072}
+{"type": "receipt", "order_id": "1b52d4be", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "45e3e24c-07b8-4eff-b0d1-ac8eaa6015a7", "ts": 1797252775.073}
+{"type": "receipt", "order_id": "1b52d4be", "event": "paid", "attempt": 0, "ok": true, "error": null, "event_id": "e3628421-0a8b-49de-8483-242ae316ffd9", "ts": 1797252775.074}
+{"type": "receipt", "order_id": "1b52d4be", "event": "shipped", "attempt": 0, "ok": true, "error": null, "event_id": "8f39f5a0-b91d-4bdf-9618-fc83697b1e3e", "ts": 1797252775.074}
+{"type": "sent", "order_id": "d33b98de", "event": "created", "attempt": 0, "scenario": "refund-paid", "dmq_eligible": true, "ttl_ms": null, "event_id": "0bd9133c-f8f0-4281-acb8-073443fbbdaf", "ts": 1797252840.777}
+{"type": "sent", "order_id": "d33b98de", "event": "paid", "attempt": 0, "scenario": "refund-paid", "dmq_eligible": true, "ttl_ms": null, "event_id": "a915aef4-8c16-4013-a077-8e31ac5042e8", "ts": 1797252840.979}
+{"type": "sent", "order_id": "d33b98de", "event": "refunded", "attempt": 0, "scenario": "refund-paid", "dmq_eligible": true, "ttl_ms": null, "event_id": "b7386840-ee1e-439a-a850-f9f4320aa740", "ts": 1797252841.181}
+{"type": "sent", "order_id": "16ccba77", "event": "created", "attempt": 0, "scenario": "refund-paid", "dmq_eligible": true, "ttl_ms": null, "event_id": "2c9ae849-71a7-4703-b5dd-8df89dcfcfa5", "ts": 1797252841.384}
+{"type": "sent", "order_id": "16ccba77", "event": "paid", "attempt": 0, "scenario": "refund-paid", "dmq_eligible": true, "ttl_ms": null, "event_id": "23952a17-55e1-4f16-a612-9450c8f63b35", "ts": 1797252841.586}
+{"type": "receipt", "order_id": "d33b98de", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "0bd9133c-f8f0-4281-acb8-073443fbbdaf", "ts": 1797252841.783}
+{"type": "receipt", "order_id": "d33b98de", "event": "paid", "attempt": 0, "ok": true, "error": null, "event_id": "a915aef4-8c16-4013-a077-8e31ac5042e8", "ts": 1797252841.785}
+{"type": "receipt", "order_id": "d33b98de", "event": "refunded", "attempt": 0, "ok": true, "error": null, "event_id": "b7386840-ee1e-439a-a850-f9f4320aa740", "ts": 1797252841.786}
+{"type": "receipt", "order_id": "16ccba77", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "2c9ae849-71a7-4703-b5dd-8df89dcfcfa5", "ts": 1797252841.787}
+{"type": "receipt", "order_id": "16ccba77", "event": "paid", "attempt": 0, "ok": true, "error": null, "event_id": "23952a17-55e1-4f16-a612-9450c8f63b35", "ts": 1797252841.789}
+{"type": "sent", "order_id": "16ccba77", "event": "refunded", "attempt": 0, "scenario": "refund-paid", "dmq_eligible": true, "ttl_ms": null, "event_id": "988a5a61-ab8c-458e-959f-0a558bb4a1c9", "ts": 1797252841.789}
+{"type": "sent", "order_id": "0e276c46", "event": "created", "attempt": 0, "scenario": "refund-paid", "dmq_eligible": true, "ttl_ms": null, "event_id": "bda0e0f1-cd3c-471e-b65d-3da90e287a3d", "ts": 1797252841.992}
+{"type": "sent", "order_id": "0e276c46", "event": "paid", "attempt": 0, "scenario": "refund-paid", "dmq_eligible": true, "ttl_ms": null, "event_id": "56eb9f03-efcc-497d-bfa9-a03a87e96eb5", "ts": 1797252842.196}
+{"type": "sent", "order_id": "0e276c46", "event": "refunded", "attempt": 0, "scenario": "refund-paid", "dmq_eligible": true, "ttl_ms": null, "event_id": "a277c1ab-369d-4836-abc5-6e536b798ae7", "ts": 1797252842.4}
+{"type": "receipt", "order_id": "16ccba77", "event": "refunded", "attempt": 0, "ok": true, "error": null, "event_id": "988a5a61-ab8c-458e-959f-0a558bb4a1c9", "ts": 1797252842.793}
+{"type": "receipt", "order_id": "0e276c46", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "bda0e0f1-cd3c-471e-b65d-3da90e287a3d", "ts": 1797252842.795}
+{"type": "receipt", "order_id": "0e276c46", "event": "paid", "attempt": 0, "ok": true, "error": null, "event_id": "56eb9f03-efcc-497d-bfa9-a03a87e96eb5", "ts": 1797252842.796}
+{"type": "receipt", "order_id": "0e276c46", "event": "refunded", "attempt": 0, "ok": true, "error": null, "event_id": "a277c1ab-369d-4836-abc5-6e536b798ae7", "ts": 1797252842.797}
+{"type": "sent", "order_id": "b536cdd2", "event": "created", "attempt": 0, "scenario": "duplicate", "dmq_eligible": true, "ttl_ms": null, "event_id": "d5fb607b-44f0-4252-ae5a-203226a0726d", "ts": 1797252879.958}
+{"type": "sent", "order_id": "b536cdd2", "event": "created", "attempt": 1, "scenario": "duplicate", "dmq_eligible": true, "ttl_ms": null, "event_id": "d5fb607b-44f0-4252-ae5a-203226a0726d", "ts": 1797252880.159}
+{"type": "sent", "order_id": "3129640b", "event": "created", "attempt": 0, "scenario": "duplicate", "dmq_eligible": true, "ttl_ms": null, "event_id": "bfcca307-5e1b-4cd1-ad82-a0ebb6f051f6", "ts": 1797252880.363}
+{"type": "sent", "order_id": "3129640b", "event": "created", "attempt": 1, "scenario": "duplicate", "dmq_eligible": true, "ttl_ms": null, "event_id": "bfcca307-5e1b-4cd1-ad82-a0ebb6f051f6", "ts": 1797252880.565}
+{"type": "sent", "order_id": "682117ce", "event": "created", "attempt": 0, "scenario": "duplicate", "dmq_eligible": true, "ttl_ms": null, "event_id": "9599da5f-f930-4f1b-ab3f-a01e723bd207", "ts": 1797252880.766}
+{"type": "receipt", "order_id": "b536cdd2", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "d5fb607b-44f0-4252-ae5a-203226a0726d", "ts": 1797252880.962}
+{"type": "receipt", "order_id": "b536cdd2", "event": "created", "attempt": 1, "ok": true, "error": null, "event_id": "d5fb607b-44f0-4252-ae5a-203226a0726d", "ts": 1797252880.964}
+{"type": "receipt", "order_id": "3129640b", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "bfcca307-5e1b-4cd1-ad82-a0ebb6f051f6", "ts": 1797252880.964}
+{"type": "receipt", "order_id": "3129640b", "event": "created", "attempt": 1, "ok": true, "error": null, "event_id": "bfcca307-5e1b-4cd1-ad82-a0ebb6f051f6", "ts": 1797252880.965}
+{"type": "receipt", "order_id": "682117ce", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "9599da5f-f930-4f1b-ab3f-a01e723bd207", "ts": 1797252880.965}
+{"type": "sent", "order_id": "682117ce", "event": "created", "attempt": 1, "scenario": "duplicate", "dmq_eligible": true, "ttl_ms": null, "event_id": "9599da5f-f930-4f1b-ab3f-a01e723bd207", "ts": 1797252880.967}
+{"type": "sent", "order_id": "d551c15f", "event": "created", "attempt": 0, "scenario": "duplicate", "dmq_eligible": true, "ttl_ms": null, "event_id": "b719a2f6-e33f-4e5a-b4a4-815fdee7567f", "ts": 1797252881.169}
+{"type": "sent", "order_id": "d551c15f", "event": "created", "attempt": 1, "scenario": "duplicate", "dmq_eligible": true, "ttl_ms": null, "event_id": "b719a2f6-e33f-4e5a-b4a4-815fdee7567f", "ts": 1797252881.371}
+{"type": "sent", "order_id": "918a5571", "event": "created", "attempt": 0, "scenario": "duplicate", "dmq_eligible": true, "ttl_ms": null, "event_id": "0bf3931f-611c-48d5-ad11-8e31a41575f0", "ts": 1797252881.574}
+{"type": "sent", "order_id": "918a5571", "event": "created", "attempt": 1, "scenario": "duplicate", "dmq_eligible": true, "ttl_ms": null, "event_id": "0bf3931f-611c-48d5-ad11-8e31a41575f0", "ts": 1797252881.775}
+{"type": "receipt", "order_id": "682117ce", "event": "created", "attempt": 1, "ok": true, "error": null, "event_id": "9599da5f-f930-4f1b-ab3f-a01e723bd207", "ts": 1797252881.97}
+{"type": "receipt", "order_id": "d551c15f", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "b719a2f6-e33f-4e5a-b4a4-815fdee7567f", "ts": 1797252881.971}
+{"type": "receipt", "order_id": "d551c15f", "event": "created", "attempt": 1, "ok": true, "error": null, "event_id": "b719a2f6-e33f-4e5a-b4a4-815fdee7567f", "ts": 1797252881.972}
+{"type": "receipt", "order_id": "918a5571", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "0bf3931f-611c-48d5-ad11-8e31a41575f0", "ts": 1797252881.972}
+{"type": "receipt", "order_id": "918a5571", "event": "created", "attempt": 1, "ok": true, "error": null, "event_id": "0bf3931f-611c-48d5-ad11-8e31a41575f0", "ts": 1797252881.973}
+{"type": "sent", "order_id": "ef4a77ba", "event": "created", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": null, "event_id": "2e5eb64c-0d8c-432d-af59-c1bc8c2bde1e", "ts": 1797252891.208}
+{"type": "sent", "order_id": "d4579203", "event": "created", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": null, "event_id": "b7229267-cdc0-4dc8-aaa3-0a02d0a32fe4", "ts": 1797252891.409}
+{"type": "sent", "order_id": "d4579203", "event": "cancelled", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": null, "event_id": "46ac95c4-4470-4570-87c1-2d70e1ff745a", "ts": 1797252891.611}
+{"type": "sent", "order_id": "0e3f0c61", "event": "created", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": null, "event_id": "5d4490d9-da4e-45f7-9369-4a8490f394a0", "ts": 1797252891.813}
+{"type": "sent", "order_id": "3f7a3d99", "event": "created", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": null, "event_id": "b1c6c2d8-d280-4ead-9a28-9e2479f8e620", "ts": 1797252892.015}
+{"type": "receipt", "order_id": "ef4a77ba", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "2e5eb64c-0d8c-432d-af59-c1bc8c2bde1e", "ts": 1797252892.211}
+{"type": "receipt", "order_id": "d4579203", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "b7229267-cdc0-4dc8-aaa3-0a02d0a32fe4", "ts": 1797252892.211}
+{"type": "receipt", "order_id": "d4579203", "event": "cancelled", "attempt": 0, "ok": true, "error": null, "event_id": "46ac95c4-4470-4570-87c1-2d70e1ff745a", "ts": 1797252892.212}
+{"type": "receipt", "order_id": "0e3f0c61", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "5d4490d9-da4e-45f7-9369-4a8490f394a0", "ts": 1797252892.212}
+{"type": "receipt", "order_id": "3f7a3d99", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "b1c6c2d8-d280-4ead-9a28-9e2479f8e620", "ts": 1797252892.212}
+{"type": "sent", "order_id": "5b895961", "event": "created", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": null, "event_id": "f9e0c473-bee0-4f40-87eb-a8c3d2842af2", "ts": 1797252892.216}
+{"type": "sent", "order_id": "a3777687", "event": "created", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": null, "event_id": "3c56bb73-a962-49d5-8b26-bba6aff868b7", "ts": 1797252892.417}
+{"type": "sent", "order_id": "a3777687", "event": "cancelled", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": null, "event_id": "dfed36c2-5638-4b39-b671-a472e3ee8d2b", "ts": 1797252892.619}
+{"type": "sent", "order_id": "85dff93c", "event": "created", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": null, "event_id": "fbad4123-3d37-475c-9aaf-24b5e176c1ad", "ts": 1797252892.821}
+{"type": "sent", "order_id": "85dff93c", "event": "cancelled", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": null, "event_id": "a110a18e-5b20-42e5-b740-5ba77c9198d8", "ts": 1797252893.023}
+{"type": "receipt", "order_id": "5b895961", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "f9e0c473-bee0-4f40-87eb-a8c3d2842af2", "ts": 1797252893.22}
+{"type": "receipt", "order_id": "a3777687", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "3c56bb73-a962-49d5-8b26-bba6aff868b7", "ts": 1797252893.22}
+{"type": "receipt", "order_id": "a3777687", "event": "cancelled", "attempt": 0, "ok": true, "error": null, "event_id": "dfed36c2-5638-4b39-b671-a472e3ee8d2b", "ts": 1797252893.221}
+{"type": "receipt", "order_id": "85dff93c", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "fbad4123-3d37-475c-9aaf-24b5e176c1ad", "ts": 1797252893.221}
+{"type": "receipt", "order_id": "85dff93c", "event": "cancelled", "attempt": 0, "ok": true, "error": null, "event_id": "a110a18e-5b20-42e5-b740-5ba77c9198d8", "ts": 1797252893.221}
+{"type": "sent", "order_id": "0d09faa7", "event": "created", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": null, "event_id": "10c5be6f-5097-4639-a9fc-1c5000f86ea6", "ts": 1797252893.225}
+{"type": "sent", "order_id": "0d09faa7", "event": "cancelled", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": null, "event_id": "4f2ac206-36e2-4445-82ab-1544f49f403f", "ts": 1797252893.426}
+{"type": "sent", "order_id": "39f90419", "event": "created", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": null, "event_id": "a0e74178-3284-4807-ba1e-60bddcad2a3c", "ts": 1797252893.628}
+{"type": "sent", "order_id": "e5a71515", "event": "created", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": null, "event_id": "4b1a64ff-52b3-4cec-a3e3-61c2014d16d2", "ts": 1797252893.831}
+{"type": "sent", "order_id": "78bc8e9c", "event": "created", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": null, "event_id": "b8b2c4ac-c55a-42d5-ab3f-98a3f2103379", "ts": 1797252894.032}
+{"type": "receipt", "order_id": "0d09faa7", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "10c5be6f-5097-4639-a9fc-1c5000f86ea6", "ts": 1797252894.227}
+{"type": "receipt", "order_id": "0d09faa7", "event": "cancelled", "attempt": 0, "ok": true, "error": null, "event_id": "4f2ac206-36e2-4445-82ab-1544f49f403f", "ts": 1797252894.228}
+{"type": "receipt", "order_id": "39f90419", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "a0e74178-3284-4807-ba1e-60bddcad2a3c", "ts": 1797252894.229}
+{"type": "receipt", "order_id": "e5a71515", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "4b1a64ff-52b3-4cec-a3e3-61c2014d16d2", "ts": 1797252894.229}
+{"type": "receipt", "order_id": "78bc8e9c", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "b8b2c4ac-c55a-42d5-ab3f-98a3f2103379", "ts": 1797252894.229}
+{"type": "sent", "order_id": "78bc8e9c", "event": "cancelled", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": null, "event_id": "e6a480a2-da5f-4a23-bfcc-60c9d7857216", "ts": 1797252894.234}
+{"type": "sent", "order_id": "a9aa8139", "event": "created", "attempt": 0, "scenario": "normal", "dmq_eligible": true, "ttl_ms": null, "event_id": "d58ffb0d-01d8-4dd8-8bab-fad65e158938", "ts": 1797252894.436}
+{"type": "receipt", "order_id": "78bc8e9c", "event": "cancelled", "attempt": 0, "ok": true, "error": null, "event_id": "e6a480a2-da5f-4a23-bfcc-60c9d7857216", "ts": 1797252895.236}
+{"type": "receipt", "order_id": "a9aa8139", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "d58ffb0d-01d8-4dd8-8bab-fad65e158938", "ts": 1797252895.236}
+{"type": "sent", "order_id": "8f635683", "event": "shipped", "attempt": 0, "scenario": "out-of-order", "dmq_eligible": true, "ttl_ms": null, "event_id": "7397a546-19fa-4c4f-905b-351858108cd7", "ts": 1797252902.954}
+{"type": "sent", "order_id": "8f635683", "event": "paid", "attempt": 0, "scenario": "out-of-order", "dmq_eligible": true, "ttl_ms": null, "event_id": "c16e4f86-db7e-4f6c-98a7-d8c5c1e3b420", "ts": 1797252903.155}
+{"type": "sent", "order_id": "8f635683", "event": "created", "attempt": 0, "scenario": "out-of-order", "dmq_eligible": true, "ttl_ms": null, "event_id": "6b32c14a-cd71-409a-a0fa-5853e005bc7d", "ts": 1797252903.357}
+{"type": "sent", "order_id": "065cc6af", "event": "shipped", "attempt": 0, "scenario": "out-of-order", "dmq_eligible": true, "ttl_ms": null, "event_id": "c2cb5aa0-8c18-41ae-8876-f55ead3bd9e7", "ts": 1797252903.559}
+{"type": "sent", "order_id": "065cc6af", "event": "paid", "attempt": 0, "scenario": "out-of-order", "dmq_eligible": true, "ttl_ms": null, "event_id": "37b11868-aefb-492e-aaef-9a4e4cb64dfe", "ts": 1797252903.761}
+{"type": "receipt", "order_id": "8f635683", "event": "shipped", "attempt": 0, "ok": true, "error": null, "event_id": "7397a546-19fa-4c4f-905b-351858108cd7", "ts": 1797252903.958}
+{"type": "receipt", "order_id": "8f635683", "event": "paid", "attempt": 0, "ok": true, "error": null, "event_id": "c16e4f86-db7e-4f6c-98a7-d8c5c1e3b420", "ts": 1797252903.96}
+{"type": "receipt", "order_id": "8f635683", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "6b32c14a-cd71-409a-a0fa-5853e005bc7d", "ts": 1797252903.961}
+{"type": "receipt", "order_id": "065cc6af", "event": "shipped", "attempt": 0, "ok": true, "error": null, "event_id": "c2cb5aa0-8c18-41ae-8876-f55ead3bd9e7", "ts": 1797252903.961}
+{"type": "receipt", "order_id": "065cc6af", "event": "paid", "attempt": 0, "ok": true, "error": null, "event_id": "37b11868-aefb-492e-aaef-9a4e4cb64dfe", "ts": 1797252903.962}
+{"type": "sent", "order_id": "065cc6af", "event": "created", "attempt": 0, "scenario": "out-of-order", "dmq_eligible": true, "ttl_ms": null, "event_id": "0e3fa567-d35e-4164-be78-ab2bae8a7ed1", "ts": 1797252903.962}
+{"type": "sent", "order_id": "4f939c8f", "event": "shipped", "attempt": 0, "scenario": "out-of-order", "dmq_eligible": true, "ttl_ms": null, "event_id": "92113004-5ae8-4ba9-866a-915f550792f4", "ts": 1797252904.163}
+{"type": "sent", "order_id": "4f939c8f", "event": "paid", "attempt": 0, "scenario": "out-of-order", "dmq_eligible": true, "ttl_ms": null, "event_id": "736b20f6-2d86-44ab-b7ae-af022049838b", "ts": 1797252904.364}
+{"type": "sent", "order_id": "4f939c8f", "event": "created", "attempt": 0, "scenario": "out-of-order", "dmq_eligible": true, "ttl_ms": null, "event_id": "6d8198fa-3434-4dcd-b6e1-ab1e1c0372c8", "ts": 1797252904.565}
+{"type": "receipt", "order_id": "065cc6af", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "0e3fa567-d35e-4164-be78-ab2bae8a7ed1", "ts": 1797252904.964}
+{"type": "receipt", "order_id": "4f939c8f", "event": "shipped", "attempt": 0, "ok": true, "error": null, "event_id": "92113004-5ae8-4ba9-866a-915f550792f4", "ts": 1797252904.964}
+{"type": "receipt", "order_id": "4f939c8f", "event": "paid", "attempt": 0, "ok": true, "error": null, "event_id": "736b20f6-2d86-44ab-b7ae-af022049838b", "ts": 1797252904.965}
+{"type": "receipt", "order_id": "4f939c8f", "event": "created", "attempt": 0, "ok": true, "error": null, "event_id": "6d8198fa-3434-4dcd-b6e1-ab1e1c0372c8", "ts": 1797252904.965}

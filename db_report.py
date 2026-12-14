@@ -4,7 +4,9 @@
     python db_report.py --reset  # xóa sạch dữ liệu demo VÀ sổ cái của publisher
 
 Bất biến: với mỗi sản phẩm,
-    tồn kho hiện tại = tồn kho ban đầu - tổng số lượng các đơn đang 'created'
+    tồn kho hiện tại = tồn kho ban đầu - tổng số lượng các đơn đang GIỮ hàng
+Đơn giữ hàng: created, paid, shipped, và refunded TỪ shipped (hàng đã đi, kho không tự hoàn).
+Đơn cancelled và đơn refunded từ paid đã hoàn kho nên không tính.
 Nếu một sự kiện bị xử lý 2 lần hoặc xử lý nửa vời, bất biến này lệch ngay.
 Thoát với mã 1 khi có lệch, nên dùng được trong test hồi quy.
 
